@@ -692,6 +692,13 @@
       .ops-form textarea { min-height:56px; }
       .ops-form label .ops-subtle { font-weight:400; margin:0; }
       details.ops-training-course>summary { padding:.65rem 1rem; }
+      @media (max-width:720px){
+        details.ops-training-course-mine>summary { flex-wrap:wrap; row-gap:.35rem; }
+        details.ops-training-course-mine>summary .ops-training-course-title { flex:1 1 0; min-width:0; overflow:visible; flex-wrap:wrap; }
+        details.ops-training-course-mine>summary .ops-training-course-title strong { white-space:normal; overflow:visible; text-overflow:clip; }
+        details.ops-training-course-mine>summary .ops-training-course-badges { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:.4rem; margin-left:2rem; }
+        details.ops-training-course-mine>summary .ops-training-course-badges .ops-pill { min-width:0; justify-self:auto; }
+      }
       .ops-training-course-body { padding:0 1rem .75rem; }
       .ops-training-course-body > p.ops-subtle { margin:.15rem 0 .4rem; }
       .ops-record-card { padding:.6rem .85rem; margin:.5rem 0; }
@@ -1421,7 +1428,7 @@
       ? (synced ? `${trainingEvidenceListHtml(files, false)} <span class="ops-subtle">Synced from Height Equipment.</span>` : `${trainingEvidenceListHtml(files, false)} ${trainingEvidenceUploadHtml(record.id)}`)
       : `<span class="ops-subtle">Ask your manager to add a record first, then you can attach a scan here.</span>`;
     const isOpen = state.trainingExpandedCourseIds.has(String(course.id));
-    return `<details class="ops-card ops-training-course" data-ops-course-id="${course.id}" ${isOpen ? 'open' : ''}>
+    return `<details class="ops-card ops-training-course ops-training-course-mine" data-ops-course-id="${course.id}" ${isOpen ? 'open' : ''}>
       <summary><span class="ops-training-course-title"><strong>${esc(course.name)}</strong>${synced ? ' <span class="ops-pill ops-muted">Synced</span>' : ''}</span><span class="ops-training-course-badges"><span>${compulsory ? '<span class="ops-pill ops-ok">Compulsory</span>' : ''}</span><span class="ops-pill ${status.pillClass}">${esc(status.label)}</span></span></summary>
       <div class="ops-training-course-body">
         <p class="ops-subtle">${trainingCourseTypeLabel(course)} · Expiry: ${expiryText}</p>
@@ -1435,7 +1442,7 @@
     const person = state.myTrainingPerson;
     if(!person) return `<div class="ops-card"><h3>My Training</h3><p class="ops-subtle">No training profile is linked to your account yet. Ask your manager to add you to the Training Matrix.</p></div>`;
     const applicableCourseIds = state.myTrainingMatrix.filter(m => m.applicable).map(m => String(m.course_id));
-    const courses = state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id))).slice().sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    const courses = trainingSortCourses(state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id))));
     const sections = courses.length ? courses.map(c => {
       const entry = myTrainingMatrixEntry(c.id);
       const compulsory = !!entry?.compulsory;
