@@ -13,8 +13,8 @@
   const ASSET_FILE_MAX_BYTES = 20 * 1024 * 1024;
   const TASK_STATUSES = ['Open','In Progress','Waiting on Parts','Waiting on Someone','Completed','Deferred'];
   const PRIORITIES = ['Low','Medium','High','Critical'];
-  const MACHINERY_TYPE_CODES = { Engine:'ENG', Gearbox:'GBX', Pump:'PMP', 'Hoses & Reels':'HSR' };
-  const MACHINERY_TYPE_LABELS = { Engine:'Engine', Gearbox:'Reduction gearbox', Pump:'Pump', 'Hoses & Reels':'Hoses & Reels' };
+  const MACHINERY_TYPE_CODES = { Engine:'ENG', Gearbox:'GBX', Pump:'PMP', 'Hoses & Reels':'HSR', 'Unloader valve':'UNL' };
+  const MACHINERY_TYPE_LABELS = { Engine:'Engine', Gearbox:'Reduction gearbox', Pump:'Pump', 'Hoses & Reels':'Hoses & Reels', 'Unloader valve':'Unloader valve' };
   const MACHINERY_SIDE_CODES = { Driver:'DS', Passenger:'PS' };
   const ROLE_DEFS = ['Admin','Height equipment manager','Height equipment user','Maintenance manager','Vehicle inspector','Training manager'];
   const REGRESSION_RULES = window.SWOperationsRules || {};
@@ -224,6 +224,7 @@
     if(category === 'pump') return type === 'Pump';
     if(category === 'gearbox') return type === 'Gearbox';
     if(category === 'hoses & reels') return type === 'Hoses & Reels';
+    if(category === 'unloader valve') return type === 'Unloader valve';
     if(category === 'hose reel') return type === 'Hoses & Reels' || /hose\s*reel/i.test(String(machinery?.equipment_type || machinery?.name || ''));
     if(category === 'pressure system') return /pressure\s*system/i.test(String(machinery?.equipment_type || machinery?.name || ''));
     // A general procedure belongs on a whole water-blaster asset, not each engine,
@@ -3613,6 +3614,7 @@
       .filter(w=>String(w.assigned_vehicle_id||'')===String(vehicleId))
       .sort((a,b)=>String(a.mounting_side||'').localeCompare(String(b.mounting_side||'')) || machineryTypeLabel(a).localeCompare(machineryTypeLabel(b)));
   }
+  function noOilType(type){ return type==='Hoses & Reels' || type==='Unloader valve'; }
   function specValue(label, value, suffix=''){
     if(value === null || value === undefined || value === '') return '';
     return `<div><strong>${esc(label)}:</strong> ${esc(value)}${esc(suffix)}</div>`;
@@ -3628,7 +3630,10 @@
       common.push(specValue('Spark plug',w.spark_plug_part_number),specValue('Air filter',w.air_filter_part_number));
     }
     if(type === 'Hoses & Reels'){
-      common.push(specValue('Unloader make/model',w.unloader_make_model),specValue('Swivel make/model',w.swivel_make_model),specValue('Swivel seal kit part no.',w.swivel_seal_kit_part_number));
+      common.push(specValue('Swivel make/model',w.swivel_make_model),specValue('Swivel seal kit part no.',w.swivel_seal_kit_part_number));
+    }
+    if(type === 'Unloader valve'){
+      common.push(specValue('Service kit part no.',w.unloader_service_kit_part_number));
     }
     if(type === 'Pump'){
       common.push(specValue('Pressure',w.pressure_psi,' PSI'),specValue('Max output',w.max_output_lpm,' L/min'));
@@ -5098,7 +5103,8 @@
     const identifier = w.id ? machineryIdentifier(w) : buildInstalledMachineryIdentifier(state.vehicles.find(v=>String(v.id)===String(selectedVehicle))?.rego,selectedSide,selectedType);
     return `<form id="opsWashingForm" class="ops-form">
       <input type="hidden" id="opsWashId" value="${esc(w.id||'')}">
-      <label>Machinery type *<select id="opsMachineryType" required><option value="Engine" ${selectedType==='Engine'?'selected':''}>Engine</option><option value="Gearbox" ${selectedType==='Gearbox'?'selected':''}>Reduction gearbox</option><option value="Pump" ${selectedType==='Pump'?'selected':''}>Pump</option><option value="Hoses & Reels" ${selectedType==='Hoses & Reels'?'selected':''}>Hoses &amp; Reels</option></select></label>
+      <label>Machinery type *<select id="opsMachineryType" required><option value="Engine" ${selectedType==='Engine'?'selected':''}>Engine</option><option value="Gearbox" ${selectedType==='Gearbox'?'selected':''}>Reduction gearbox</option><option value="Pump" ${selectedType==='Pump'?'selected':''}>Pump</option><option value="Hoses & Reels" ${selectedType==='Hoses & Reels'?'selected':''}>Hoses &amp; Reels</option><option value="Unloader valve" ${selectedType==='Unloader valve'?'selected':''}>Unloader valve</option></select></label>
+      ${w.id?'':'<label class="ops-span-2">Copy details from<select id="opsMachineryCopyFrom"><option value="">Do not copy (start blank)</option></select><small class="ops-subtle">Optional. Pick an existing sub-asset of this type to fill in the matching details. Serial number, photo, vehicle and side are never copied.</small></label>'}
       <label>Identifier<input id="opsMachineryIdentifier" value="${esc(identifier)}" placeholder="Generated when saved" readonly></label>
       <label>Vehicle<select id="opsWashVehicle" ${w.id?'disabled':''}><option value="">Unassigned / spare</option>${state.vehicles.map(v=>`<option value="${v.id}" ${String(v.id)===String(selectedVehicle)?'selected':''}>${esc(normalizeRego(v.rego) || v.name)}</option>`).join('')}</select>${w.id?'<small class="ops-subtle">Use Transfer on the asset card to change its vehicle.</small>':''}</label>
       <label>Installation side<select id="opsMachinerySide" ${w.id?'disabled':''}><option value="">Not installed</option>${optionList(['Driver','Passenger'],selectedSide)}</select></label>
@@ -5120,9 +5126,12 @@
         <label>Maximum volume output (L/min)<input id="opsMachineryOutput" type="number" min="0" step="0.1" value="${esc(w.max_output_lpm??'')}"></label>
       </div></div>
       <div class="ops-machinery-fields ops-span-2" data-machinery-types="Hoses & Reels"><div class="ops-form">
-        <label>Unloader make/model<input id="opsMachineryUnloader" value="${esc(w.unloader_make_model||'')}"></label>
         <label>Swivel make/model<input id="opsMachinerySwivel" value="${esc(w.swivel_make_model||'')}"></label>
         <label>Swivel seal kit part number<input id="opsMachinerySwivelSeal" value="${esc(w.swivel_seal_kit_part_number||'')}"></label>
+      </div></div>
+      <div class="ops-machinery-fields ops-span-2" data-machinery-types="Unloader valve"><div class="ops-form">
+        <label>Make/model<input id="opsMachineryUnloaderMakeModel" value="${esc(w.make_model||'')}"></label>
+        <label>Service kit part number<input id="opsMachineryUnloaderKit" value="${esc(w.unloader_service_kit_part_number||'')}"></label>
       </div></div>
       ${assetPhotoFieldHtml('opsWashPhoto', w.photo_path)}
       ${w.id ? assetFilesListHtml('washing_equipment', w.id) : ''}
@@ -5174,6 +5183,27 @@
     const preview = buildInstalledMachineryIdentifier(vehicle?.rego,side?.value,type) || existing?.asset_identifier || '';
     if(byId('opsMachineryIdentifier')) byId('opsMachineryIdentifier').value = preview;
     if(byId('opsMachineryOilGrade'))byId('opsMachineryOilGrade').value=type==='Pump'?'15W40':'10W30';
+    updateMachineryCopyOptions(type);
+  }
+  const MACHINERY_COPY_FIELDS = [
+    ['opsMachineryMakeModel','make_model'],['opsMachineryOilVolume','oil_volume_l'],['opsMachinerySparkPlug','spark_plug_part_number'],
+    ['opsMachineryAirFilter','air_filter_part_number'],['opsMachineryPressure','pressure_psi'],['opsMachineryOutput','max_output_lpm'],
+    ['opsMachinerySwivel','swivel_make_model'],['opsMachinerySwivelSeal','swivel_seal_kit_part_number'],
+    ['opsMachineryUnloaderMakeModel','make_model'],['opsMachineryUnloaderKit','unloader_service_kit_part_number']
+  ];
+  function machineryCopyCandidates(type){
+    return state.washEquipment.filter(w=>machineryType(w)===type && w.status!=='Retired').sort((a,b)=>String(machineryIdentifier(a)).localeCompare(String(machineryIdentifier(b))));
+  }
+  function updateMachineryCopyOptions(type){
+    const select=byId('opsMachineryCopyFrom');
+    if(!select || select.dataset.type===type) return;
+    select.dataset.type=type;
+    select.innerHTML='<option value="">Do not copy (start blank)</option>'+machineryCopyCandidates(type).map(w=>`<option value="${esc(w.id)}">${esc(machineryIdentifier(w))}${w.make_model?' · '+esc(w.make_model):''}</option>`).join('');
+  }
+  function applyMachineryCopy(){
+    const source=state.washEquipment.find(w=>String(w.id)===String(byId('opsMachineryCopyFrom')?.value||''));
+    if(!source) return;
+    MACHINERY_COPY_FIELDS.forEach(([id,field])=>{ const el=byId(id); if(el) el.value=source[field]??''; });
   }
   async function saveVehicle(e){
     e.preventDefault(); if(!canManage()) return alert('Only Admin or Maintenance manager users can save vehicles.');
@@ -5242,14 +5272,16 @@
       asset_identifier:identifier, name:`${machineryTypeLabel(type)} - ${identifier}`, machinery_type:type,
       equipment_type:machineryTypeLabel(type), make_model:textOrNull('opsMachineryMakeModel'), serial_number:textOrNull('opsWashSerial'),
       assigned_vehicle_id:vehicleId, mounting_side:side, status:byId('opsWashStatus').value,
-      oil_grade:type==='Hoses & Reels'?null:(type==='Pump'?'15W40':'10W30'),
-      oil_volume_l:type==='Hoses & Reels'?null:numberOrNull('opsMachineryOilVolume'), spark_plug_part_number:type==='Engine'?textOrNull('opsMachinerySparkPlug'):null,
+      oil_grade:noOilType(type)?null:(type==='Pump'?'15W40':'10W30'),
+      oil_volume_l:noOilType(type)?null:numberOrNull('opsMachineryOilVolume'), spark_plug_part_number:type==='Engine'?textOrNull('opsMachinerySparkPlug'):null,
       air_filter_part_number:type==='Engine'?textOrNull('opsMachineryAirFilter'):null,
       pressure_psi:type==='Pump'?numberOrNull('opsMachineryPressure'):null,
       max_output_lpm:type==='Pump'?numberOrNull('opsMachineryOutput'):null,
       service_notes:textOrNull('opsMachineryServiceNotes'), created_by:state.user.id
     };
-    if(type==='Hoses & Reels') Object.assign(row,{unloader_make_model:textOrNull('opsMachineryUnloader'),swivel_make_model:textOrNull('opsMachinerySwivel'),swivel_seal_kit_part_number:textOrNull('opsMachinerySwivelSeal')});
+    if(noOilType(type)) Object.assign(row,{make_model:null,serial_number:null});
+    if(type==='Hoses & Reels') Object.assign(row,{swivel_make_model:textOrNull('opsMachinerySwivel'),swivel_seal_kit_part_number:textOrNull('opsMachinerySwivelSeal')});
+    if(type==='Unloader valve') Object.assign(row,{make_model:textOrNull('opsMachineryUnloaderMakeModel'),unloader_service_kit_part_number:textOrNull('opsMachineryUnloaderKit')});
     const file=assetPhotoFile('opsWashPhoto');
     let upload=null;
     try{
@@ -5690,7 +5722,7 @@
     { machineryType:'Pump', name:'Oil changed' },
     { machineryType:'Pump', name:'Valves changed' },
     { machineryType:'Pump', name:'Seals replaced' },
-    { machineryType:'Hoses & Reels', name:'Service unloader valve' },
+    { machineryType:'Unloader valve', name:'Service unloader valve' },
     { machineryType:'Hoses & Reels', name:'Service swivel' },
     { machineryType:'Hoses & Reels', name:'Replace hose' }
   ];
@@ -5719,6 +5751,30 @@
     if(!vehicleId) return '<option value="">Select a vehicle or standalone machinery first</option>';
     const vehicleOption=!standalone ? `<option value="vehicle:${esc(vehicleId)}">Vehicle itself</option>` : '';
     return `<option value="">Select asset</option>${vehicleOption}${machinery.map(w=>`<option value="machinery:${esc(w.id)}">${esc(machineryTypeLabel(w))} · ${esc(machineryIdentifier(w))}</option>`).join('')}`;
+  }
+  function plannedMaintenanceItemChoices(target){
+    let type='';
+    if(String(target||'').startsWith('vehicle:')) type='Vehicle';
+    else if(String(target||'').startsWith('machinery:')) type=machineryType(state.washEquipment.find(w=>String(w.id)===String(target).slice('machinery:'.length)));
+    if(!type) return [];
+    return PREVENTIVE_MAINTENANCE_ITEMS.filter(item=>item.machineryType===type).map(item=>item.name);
+  }
+  function plannedMaintenanceItemOptions(target,selected){
+    if(!target) return '<option value="">Select an asset first</option>';
+    const choices=plannedMaintenanceItemChoices(target);
+    const other=selected&&!choices.includes(selected);
+    return '<option value="">Select item</option>'+choices.map(n=>`<option value="${esc(n)}" ${n===selected?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__other" ${other?'selected':''}>Other (type your own)</option>`;
+  }
+  function updatePlannedMaintenanceItemOptions(){
+    const target=byId('opsPlannedMaintenanceTarget')?.value||'';
+    const select=byId('opsPlannedMaintenanceItem');
+    if(!select) return;
+    select.disabled=!target;
+    select.innerHTML=plannedMaintenanceItemOptions(target,'');
+    const wrap=byId('opsPlannedMaintenanceOtherWrap'); if(wrap) wrap.hidden=true;
+  }
+  function togglePlannedMaintenanceOther(){
+    const wrap=byId('opsPlannedMaintenanceOtherWrap'); if(wrap) wrap.hidden=byId('opsPlannedMaintenanceItem')?.value!=='__other';
   }
   function plannedMaintenanceTargetName(schedule){
     if(schedule.washing_equipment_id){ const machinery=state.washEquipment.find(w=>String(w.id)===String(schedule.washing_equipment_id)); return machinery?machineryIdentifier(machinery):'Unknown machinery'; }
@@ -5762,7 +5818,7 @@
     const vehicleId=schedule?.vehicle_id||state.vehicles.find(v=>String(v.id)===String(state.washEquipment.find(w=>String(w.id)===String(schedule?.washing_equipment_id))?.assigned_vehicle_id))?.id||'';
     const group=editing?(schedule?.washing_equipment_id?(vehicleId||'standalone'):vehicleId):'';
     const target=editing?(schedule?.washing_equipment_id?`machinery:${schedule.washing_equipment_id}`:`vehicle:${schedule.vehicle_id}`):'';
-    return `<div class="ops-card"><div class="ops-section-title"><h3>${editing?'Edit Maintenance Item':'Add Maintenance Item'}</h3><button class="ops-btn ghost" type="button" data-ops-action="closeMaintenanceItemEditor">Back to list</button></div><form id="opsPlannedMaintenanceForm" class="ops-form" style="margin-top:.8rem"><label>Vehicle or standalone machinery<select id="opsPlannedMaintenanceVehicle" required><option value="">Select asset group</option>${state.vehicles.filter(v=>v.status!=='Retired').map(v=>`<option value="${esc(v.id)}" ${String(group)===String(v.id)?'selected':''}>${esc(v.rego||v.name||'Vehicle')}</option>`).join('')}<option value="standalone" ${group==='standalone'?'selected':''}>Standalone machinery</option></select></label><label>Asset or sub-asset<select id="opsPlannedMaintenanceTarget" required ${group?'':'disabled'}>${target?plannedMaintenanceTargetOptions(group).replace(`value="${esc(target)}"`,`value="${esc(target)}" selected`):plannedMaintenanceTargetOptions(group)}</select></label><label>Maintenance item<input id="opsPlannedMaintenanceName" required value="${esc(row?.name||'')}" placeholder="e.g. Replace pressure hose"></label><label>Frequency<input id="opsPlannedMaintenanceFrequency" type="number" min="1" required value="${esc(row?.frequency??'')}" placeholder="e.g. 180"></label><label class="ops-span-2">Notes<textarea id="opsPlannedMaintenanceNotes" placeholder="Optional information about this planned work">${esc(procedure?.description||'')}</textarea></label><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">${editing?'Save changes':'Add Maintenance Item'}</button></div></form></div>`;
+    return `<div class="ops-card"><div class="ops-section-title"><h3>${editing?'Edit Maintenance Item':'Add Maintenance Item'}</h3><button class="ops-btn ghost" type="button" data-ops-action="closeMaintenanceItemEditor">Back to list</button></div><form id="opsPlannedMaintenanceForm" class="ops-form" style="margin-top:.8rem"><label>Vehicle or standalone machinery<select id="opsPlannedMaintenanceVehicle" required><option value="">Select asset group</option>${state.vehicles.filter(v=>v.status!=='Retired').map(v=>`<option value="${esc(v.id)}" ${String(group)===String(v.id)?'selected':''}>${esc(v.rego||v.name||'Vehicle')}</option>`).join('')}<option value="standalone" ${group==='standalone'?'selected':''}>Standalone machinery</option></select></label><label>Asset or sub-asset<select id="opsPlannedMaintenanceTarget" required ${group?'':'disabled'}>${target?plannedMaintenanceTargetOptions(group).replace(`value="${esc(target)}"`,`value="${esc(target)}" selected`):plannedMaintenanceTargetOptions(group)}</select></label><label>Maintenance item<select id="opsPlannedMaintenanceItem" required ${target?'':'disabled'}>${plannedMaintenanceItemOptions(target,row?.name||'')}</select></label><label id="opsPlannedMaintenanceOtherWrap" ${row?.name&&!plannedMaintenanceItemChoices(target).includes(row.name)?'':'hidden'}>Item name<input id="opsPlannedMaintenanceName" value="${esc(row?.name&&!plannedMaintenanceItemChoices(target).includes(row.name)?row.name:'')}" placeholder="e.g. Replace pressure hose"></label><label>Frequency<input id="opsPlannedMaintenanceFrequency" type="number" min="1" required value="${esc(row?.frequency??'')}" placeholder="e.g. 180"></label><label class="ops-span-2">Notes<textarea id="opsPlannedMaintenanceNotes" placeholder="Optional information about this planned work">${esc(procedure?.description||'')}</textarea></label><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">${editing?'Save changes':'Add Maintenance Item'}</button></div></form></div>`;
   }
   function dueNowPreventiveHtml(){
     const due = state.schedules.filter(s=>s.is_active !== false && scheduleIsDue(s));
@@ -5831,16 +5887,19 @@
     if(!target)return;
     target.disabled=!vehicleId;
     target.innerHTML=plannedMaintenanceTargetOptions(vehicleId);
+    updatePlannedMaintenanceItemOptions();
   }
   async function savePlannedMaintenanceItem(e){
     e.preventDefault();
     if(!canMaintain()) return alert('Only Admin or Maintenance manager users can add planned maintenance.');
     const target=byId('opsPlannedMaintenanceTarget')?.value||'';
-    const title=String(byId('opsPlannedMaintenanceName')?.value||'').trim();
+    const chosen=byId('opsPlannedMaintenanceItem')?.value||'';
+    const title=chosen==='__other'?String(byId('opsPlannedMaintenanceName')?.value||'').trim():chosen;
     const frequency=Number(byId('opsPlannedMaintenanceFrequency')?.value||0);
     const notes=String(byId('opsPlannedMaintenanceNotes')?.value||'').trim();
     if(!target) return opsFlagField('opsPlannedMaintenanceTarget','Choose an asset.');
-    if(!title) return opsFlagField('opsPlannedMaintenanceName','Enter the planned item.');
+    if(!chosen) return opsFlagField('opsPlannedMaintenanceItem','Choose the maintenance item.');
+    if(!title) return opsFlagField('opsPlannedMaintenanceName','Enter the maintenance item.');
     if(!Number.isFinite(frequency)||frequency<1) return opsFlagField('opsPlannedMaintenanceFrequency','Set how often, in whole days.');
     const editing=maintenanceItemCatalog().find(row=>row.key===state.editingMaintenanceItemKey&&row.kind==='planned')||null;
     const isMachinery=target.startsWith('machinery:');
@@ -6033,6 +6092,8 @@
     byId('opsPlannedMaintenanceForm')?.addEventListener('submit', savePlannedMaintenanceItem);
     byId('opsStandardMaintenanceItemForm')?.addEventListener('submit', saveStandardMaintenanceItem);
     byId('opsPlannedMaintenanceVehicle')?.addEventListener('change', updatePlannedMaintenanceTargetOptions);
+    byId('opsPlannedMaintenanceTarget')?.addEventListener('change', updatePlannedMaintenanceItemOptions);
+    byId('opsPlannedMaintenanceItem')?.addEventListener('change', togglePlannedMaintenanceOther);
     document.querySelectorAll('[data-ops-maintenance-item]').forEach(row=>{ const open=()=>{state.editingMaintenanceItemKey=state.editingMaintenanceItemKey===row.dataset.opsMaintenanceItem?'':row.dataset.opsMaintenanceItem;state.addingMaintenanceItem=false;render();}; row.addEventListener('click',open);row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}}); });
     byId('opsServiceItemForm')?.addEventListener('submit', saveServiceItem);
     byId('opsServiceRunForm')?.addEventListener('submit', saveServiceRun);
@@ -6241,6 +6302,7 @@
     byId('opsWashingForm')?.addEventListener('input', ()=>captureFormDraft('opsWashingForm','machinery'));
     byId('opsWashingForm')?.addEventListener('change', ()=>captureFormDraft('opsWashingForm','machinery'));
     ['opsMachineryType','opsWashVehicle','opsMachinerySide'].forEach(id=>byId(id)?.addEventListener('change',updateMachineryFormVisibility));
+    byId('opsMachineryCopyFrom')?.addEventListener('change',applyMachineryCopy);
     updateMachineryFormVisibility();
     ['opsTransferVehicle','opsTransferSide'].forEach(id=>byId(id)?.addEventListener('change',updateMachineryTransferPreview));
     updateMachineryTransferPreview();

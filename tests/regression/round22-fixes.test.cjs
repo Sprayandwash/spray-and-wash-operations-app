@@ -64,7 +64,7 @@ test('REG-216: "Hoses & Reels" is a sub-asset type with no oil fields',()=>{
   assert.match(ops,/'Hoses & Reels':'HSR'/);
   assert.match(ops,/<option value="Hoses & Reels"/);
   assert.match(ops,/data-machinery-types="Engine,Gearbox,Pump"/);
-  assert.match(ops,/oil_grade:type==='Hoses & Reels'\?null/);
+  assert.match(ops,/oil_grade:noOilType\(type\)\?null/);
   const mig2=fs.readFileSync(path.join(__dirname,'..','..','supabase','migrations','20261120_machinery_type_hoses_reels.sql'),'utf8');
   assert.match(mig2,/'Hoses & Reels'/);
 });
@@ -94,7 +94,8 @@ test('REG-219: automatic training tasks are information only with a button to th
 
 test('REG-220: Hoses & Reels records unloader make/model, swivel make/model and swivel seal kit part number',()=>{
   const m=fs.readFileSync(path.join(__dirname,'..','..','supabase','migrations','20261120b_hoses_reels_fields.sql'),'utf8');
-  for(const c of ['unloader_make_model','swivel_make_model','swivel_seal_kit_part_number']){ assert.match(m,new RegExp(c)); assert.match(ops,new RegExp(c)); }
+  for(const c of ['unloader_make_model','swivel_make_model','swivel_seal_kit_part_number']){ assert.match(m,new RegExp(c)); }
+  for(const c of ['swivel_make_model','swivel_seal_kit_part_number']) assert.match(ops,new RegExp(c));
   assert.match(ops,/data-machinery-types="Hoses & Reels"/);
   assert.match(ops,/if\(type==='Hoses & Reels'\) Object\.assign\(row,/);
 });
@@ -106,9 +107,42 @@ test('REG-221: Hoses & Reels hides Make/model and Serial number; the training ta
 });
 
 test('REG-222: Hoses & Reels has three as-required maintenance items (no interval)',()=>{
-  for(const n of ['Service unloader valve','Service swivel','Replace hose']) assert.match(ops,new RegExp("machineryType:'Hoses & Reels', name:'"+n+"'"));
+  for(const n of ['Service swivel','Replace hose']) assert.match(ops,new RegExp("machineryType:'Hoses & Reels', name:'"+n+"'"));
   assert.match(ops,/category === 'hoses & reels'\) return type === 'Hoses & Reels'/);
   const m=fs.readFileSync(path.join(__dirname,'..','..','supabase','migrations','20261120c_hoses_reels_maintenance_items.sql'),'utf8');
   assert.match(m,/null, 'Basic'/);
   for(const n of ['Service unloader valve','Service swivel','Replace hose']) assert.match(m,new RegExp(n));
+});
+
+test('REG-223: Unloader valve is its own sub-asset type and the unloader moved off Hoses & Reels',()=>{
+  assert.match(ops,/'Unloader valve':'UNL'/);
+  assert.match(ops,/<option value="Unloader valve"/);
+  assert.match(ops,/data-machinery-types="Unloader valve"/);
+  assert.match(ops,/machineryType:'Unloader valve', name:'Service unloader valve'/);
+  assert.doesNotMatch(ops,/machineryType:'Hoses & Reels', name:'Service unloader valve'/);
+  assert.doesNotMatch(ops,/id="opsMachineryUnloader"/);
+  assert.match(ops,/category === 'unloader valve'\) return type === 'Unloader valve'/);
+  const m=fs.readFileSync(path.join(__dirname,'..','..','supabase','migrations','20261221_unloader_valve_type.sql'),'utf8');
+  assert.match(m,/'Unloader valve'/); assert.match(m,/unloader_service_kit_part_number/);
+});
+
+test('REG-224: adding a sub-asset offers a "Copy details from" list of existing sub-assets of the chosen type, never automatic',()=>{
+  assert.match(ops,/id="opsMachineryCopyFrom"/);
+  assert.match(ops,/function machineryCopyCandidates\(type\)/);
+  assert.match(ops,/byId\('opsMachineryCopyFrom'\)\?\.addEventListener\('change',applyMachineryCopy\)/);
+  const fields=ops.slice(ops.indexOf('const MACHINERY_COPY_FIELDS'),ops.indexOf('function machineryCopyCandidates'));
+  assert.doesNotMatch(fields,/serial_number|photo|assigned_vehicle_id|mounting_side/);
+});
+
+test('REG-225: filter panels fit a phone screen',()=>{
+  const idx=fs.readFileSync(path.join(__dirname,'..','..','index.html'),'utf8');
+  assert.match(idx,/\.registerFilterGrid\{[^}]*minmax\(min\(180px,100%\),1fr\)/);
+  assert.match(idx,/\.registerFilterGrid select[^}]*min-width:0/);
+});
+
+test('REG-226: Add Maintenance Item lists only items that apply to the chosen asset type',()=>{
+  assert.match(ops,/function plannedMaintenanceItemChoices\(target\)/);
+  assert.match(ops,/id="opsPlannedMaintenanceItem"/);
+  assert.match(ops,/byId\('opsPlannedMaintenanceTarget'\)\?\.addEventListener\('change', updatePlannedMaintenanceItemOptions\)/);
+  assert.match(ops,/item\.machineryType===type/);
 });
