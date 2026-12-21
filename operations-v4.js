@@ -419,6 +419,9 @@
       .ops-evidence-link:hover, .ops-evidence-link:focus-visible { text-decoration:underline; }
       .ops-evidence-remove { flex:none; padding:6px 10px; min-height:0; font-size:.82rem; }
       .ops-evidence-empty { margin:.5rem 0; }
+      .ops-pw-wrap { display:flex; gap:.4rem; align-items:center; }
+      .ops-pw-wrap input { flex:1 1 auto; min-width:0; }
+      .ops-pw-show { flex:none; min-height:0; padding:6px 10px; font-size:.82rem; }
       .ops-add-file-group { display:flex; align-items:stretch; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
       .ops-add-file-group .ops-btn { display:inline-flex; align-items:center; justify-content:center; }
       .ops-file-modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:1.2rem; z-index:1000; }
@@ -3434,7 +3437,7 @@
   function bodyHtml(){
     if(!state.user) return `<div class="ops-card"><h3>Sign in required</h3><p>Use the existing sign-in area first, then open Vehicle Checks or Maintenance.</p></div>`;
     if(state.accountAccess?.status === 'Blocked') return `<div class="ops-card"><h3>Account access is blocked</h3><p>Please contact an Administrator.</p><button class="ops-btn" type="button" data-ops-sign-out>Sign out</button></div>`;
-    if(state.accountAccess?.must_change_password) return `<div class="ops-card"><h3>Create your own password</h3><p>Your temporary password can only be used to set a personal password.</p><form id="opsFirstPasswordForm" class="ops-form"><label>New password<input id="opsFirstPassword" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input id="opsFirstPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required></label><div class="ops-actions"><button class="ops-btn primary" type="submit">Save password and continue</button><button class="ops-btn ghost" type="button" data-ops-sign-out>Sign out</button></div></form></div>`;
+    if(state.accountAccess?.must_change_password) return `<div class="ops-card"><h3>Create your own password</h3><p>Your temporary password can only be used to set a personal password.</p><form id="opsFirstPasswordForm" class="ops-form"><label>New password${passwordShowHtml('opsFirstPassword','autocomplete="new-password" minlength="12" required')}</label><label>Confirm new password${passwordShowHtml('opsFirstPasswordConfirm','autocomplete="new-password" minlength="12" required')}</label><div class="ops-actions"><button class="ops-btn primary" type="submit">Save password and continue</button><button class="ops-btn ghost" type="button" data-ops-sign-out>Sign out</button></div></form></div>`;
     if(state.currentView === 'app-tasks'){
       if(!canAccessSharedTasks()) return `<div class="ops-card"><h3>No task access</h3><p>Your account does not have access to shared tasks.</p></div>`;
       return tasksHtml(true);
@@ -3613,6 +3616,41 @@
     return state.washEquipment
       .filter(w=>String(w.assigned_vehicle_id||'')===String(vehicleId))
       .sort((a,b)=>String(a.mounting_side||'').localeCompare(String(b.mounting_side||'')) || machineryTypeLabel(a).localeCompare(machineryTypeLabel(b)));
+  }
+  function passwordShowHtml(id, attrs){
+    return `<span class="ops-pw-wrap"><input id="${id}" type="password" ${attrs||''}><button class="ops-btn ghost ops-pw-show" type="button" data-ops-show-password="${id}" aria-label="Show password">Show</button></span>`;
+  }
+  function generateTempPassword(){
+    const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const out=[]; const buf=new Uint32Array(16); crypto.getRandomValues(buf);
+    for(let i=0;i<16;i++) out.push(chars[buf[i]%chars.length]);
+    return out.join('');
+  }
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }
+    catch(_){
+      const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.focus(); t.select();
+      let ok=false; try{ ok=document.execCommand('copy'); }catch(_e){} t.remove(); return ok;
+    }
+  }
+  function installPasswordTools(){
+    if(window.__opsPasswordTools) return; window.__opsPasswordTools=true;
+    document.addEventListener('click', async ev=>{
+      const show=ev.target.closest?.('[data-ops-show-password]');
+      if(show){ const el=byId(show.dataset.opsShowPassword); if(el){ const hidden=el.type==='password'; el.type=hidden?'text':'password'; show.textContent=hidden?'Hide':'Show'; } return; }
+      const gen=ev.target.closest?.('[data-ops-generate-password]');
+      if(gen){ const el=byId(gen.dataset.opsGeneratePassword); if(el){ el.value=generateTempPassword(); el.type='text'; const b=document.querySelector(`[data-ops-show-password="${gen.dataset.opsGeneratePassword}"]`); if(b) b.textContent='Hide'; } return; }
+      const copy=ev.target.closest?.('[data-ops-copy-password]');
+      if(copy){ const v=byId(copy.dataset.opsCopyPassword)?.value||''; if(!v) return alert('Enter or generate a password first.'); const old=copy.textContent; copy.textContent=(await copyText(v))?'Copied':'Copy failed'; setTimeout(()=>{copy.textContent=old;},1500); return; }
+      const details=ev.target.closest?.('[data-ops-copy-signin-details]');
+      if(details){
+        const email=String(byId('opsAccountEmail')?.value||'').trim(), pw=byId('opsAccountTempPassword')?.value||'';
+        if(!email||!pw) return alert('Enter the email and a temporary password first.');
+        const address=location.href.split('#')[0].split('?')[0];
+        const text=`Spray & Wash operations app\nAddress: ${address}\nEmail: ${email}\nTemporary password: ${pw}\nYou will be asked to create your own password the first time you sign in.`;
+        const old=details.textContent; details.textContent=(await copyText(text))?'Copied':'Copy failed'; setTimeout(()=>{details.textContent=old;},1500);
+      }
+    });
   }
   function noOilType(type){ return type==='Hoses & Reels' || type==='Unloader valve'; }
   function specValue(label, value, suffix=''){
@@ -6002,7 +6040,7 @@
     const editingPreload=rows.find(u=>String(u.id)===String(state.editingPreloadedUserId));
     const preloadName=editingPreload?.display_name || [editingPreload?.first_name,editingPreload?.last_name].filter(Boolean).join(' ');
     return `<div class="ops-admin-users"><h3>Users & Permissions</h3>
-      <details><summary>Create staff account</summary><div class="ops-admin-users-body"><form id="opsCreateStaffAccountForm" class="ops-form"><p class="ops-subtle ops-span-2">Creates a private account without sending an email. Give the temporary password to the staff member directly; they must create their own password at first sign-in.</p><label>First name<input id="opsAccountFirst" required></label><label>Last name<input id="opsAccountLast" required></label><label>Email<input id="opsAccountEmail" type="email" required></label><label>Temporary password<input id="opsAccountTempPassword" type="password" minlength="12" required></label><div class="ops-span-2"><strong>Permissions</strong><div class="ops-permission-grid">${ROLE_DEFS.map(role=>`<label class="ops-permission-check"><input type="checkbox" data-ops-account-role value="${esc(role)}"> <span><strong>${esc(role)}</strong><small>${esc(roleHelpText(role))}</small></span></label>`).join('')}</div></div><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">Create staff account</button></div></form></div></details>
+      <details><summary>Create staff account</summary><div class="ops-admin-users-body"><form id="opsCreateStaffAccountForm" class="ops-form"><p class="ops-subtle ops-span-2">Creates a private account without sending an email. Give the temporary password to the staff member directly; they must create their own password at first sign-in.</p><label>First name<input id="opsAccountFirst" required></label><label>Last name<input id="opsAccountLast" required></label><label>Email<input id="opsAccountEmail" type="email" required></label><label>Temporary password${passwordShowHtml('opsAccountTempPassword','minlength="12" required autocomplete="off"')}</label><div class="ops-span-2 ops-actions"><button class="ops-btn ghost" type="button" data-ops-generate-password="opsAccountTempPassword">Generate password</button><button class="ops-btn ghost" type="button" data-ops-copy-password="opsAccountTempPassword">Copy password</button><button class="ops-btn ghost" type="button" data-ops-copy-signin-details>Copy sign-in details</button></div><div class="ops-span-2"><strong>Permissions</strong><div class="ops-permission-grid">${ROLE_DEFS.map(role=>`<label class="ops-permission-check"><input type="checkbox" data-ops-account-role value="${esc(role)}"> <span><strong>${esc(role)}</strong><small>${esc(roleHelpText(role))}</small></span></label>`).join('')}</div></div><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">Create staff account</button></div></form></div></details>
       <details data-ops-keep-open="admin-current-users" ${state.editingActualUserId||editingPreload?'open':opsKeepOpen('admin-current-users')}><summary>Current Users</summary><div class="ops-admin-users-body">
         <h3>Current signed-in users</h3><p class="ops-subtle">Edit roles directly here. These are the live permissions used by the app.</p>${actualUsersHtml()}
         ${editingPreload?`<section class="ops-preload-edit"><h3>Edit pre-loaded user</h3><p class="ops-subtle">This legacy entry has not yet been claimed. Update it here, or delete it below. New accounts are created using Create staff account.</p>
@@ -6023,6 +6061,7 @@
   }
 
   function bindRenderedEvents(){
+    installPasswordTools();
     document.querySelectorAll('[data-ops-view]').forEach(btn => btn.addEventListener('click', () => {
       state.currentView = btn.dataset.opsView;
       state.openTaskId='';

@@ -146,3 +146,15 @@ test('REG-226: Add Maintenance Item lists only items that apply to the chosen as
   assert.match(ops,/byId\('opsPlannedMaintenanceTarget'\)\?\.addEventListener\('change', updatePlannedMaintenanceItemOptions\)/);
   assert.match(ops,/item\.machineryType===type/);
 });
+
+test('REG-227: password boxes have Show; Create staff account has Generate, Copy and Copy sign-in details; Training manager can be created',()=>{
+  const idx=fs.readFileSync(path.join(__dirname,'..','..','index.html'),'utf8');
+  assert.match(idx,/id="loginPasswordShow"/);
+  for(const id of ['opsFirstPassword','opsFirstPasswordConfirm','opsAccountTempPassword']) assert.match(ops,new RegExp("passwordShowHtml\\('"+id+"'"));
+  for(const a of ['data-ops-generate-password','data-ops-copy-password','data-ops-copy-signin-details']) assert.match(ops,new RegExp(a));
+  assert.match(ops,/crypto\.getRandomValues/);
+  const alphabet=ops.match(/const chars='([^']+)';\n\s*const out=\[\]/)[1];
+  assert.doesNotMatch(alphabet,/[0O1lI]/);
+  const fn=fs.readFileSync(path.join(__dirname,'..','..','supabase','functions','account-admin','index.ts'),'utf8');
+  assert.match(fn,/allowedRoles=\[[^\]]*'Training manager'/);
+});
