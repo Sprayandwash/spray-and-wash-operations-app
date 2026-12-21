@@ -44,6 +44,18 @@ the go-ahead to proceed.
   open-ended feedback or bug reports.
 - Once Brendan says he's finished and gives the go-ahead, proceed through
   the full pipeline for the queued batch as normal.
+- This also covers corrections and follow-ups to something just built or
+  delivered (for example "the order is still wrong"). Log them and wait; do
+  not rebuild straight away.
+- A "go" covers only the batch queued when it was given. Feedback that arrives
+  afterwards starts a new queue and waits for its own explicit go-ahead.
+- Until the go-ahead, do not build, edit app code, push or hand over a new
+  staging build. Replying, logging feedback, answering questions and
+  read-only investigation are fine.
+
+Re-confirmed directly by Brendan on 22 Dec 2026 ("wait until I have submitted
+all feedback before you build anything"), after a follow-up correction to a
+just-delivered item was built straight away.
 
 Confirmed directly by Brendan on 1 Oct 2026, after a direct instruction
 (recolouring the Training Matrix switch) was mistakenly treated as
