@@ -1442,7 +1442,8 @@
     const person = state.myTrainingPerson;
     if(!person) return `<div class="ops-card"><h3>My Training</h3><p class="ops-subtle">No training profile is linked to your account yet. Ask your manager to add you to the Training Matrix.</p></div>`;
     const applicableCourseIds = state.myTrainingMatrix.filter(m => m.applicable).map(m => String(m.course_id));
-    const courses = trainingSortCourses(state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id))));
+    const mine = state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id)));
+    const courses = trainingSortCourses(mine.filter(c => !trainingIsInternalCourse(c))).concat(trainingSortCourses(mine.filter(c => trainingIsInternalCourse(c))));
     const sections = courses.length ? courses.map(c => {
       const entry = myTrainingMatrixEntry(c.id);
       const compulsory = !!entry?.compulsory;

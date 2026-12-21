@@ -159,9 +159,9 @@ test('REG-227: password boxes have Show; Create staff account has Generate, Copy
   assert.match(fn,/allowedRoles=\[[^\]]*'Training manager'/);
 });
 
-test('REG-228: My Training follows the course catalogue order and shows each course on two lines on a phone',()=>{
+test('REG-228: My Training lists external courses first then internal, each in catalogue order, and shows each course on two lines on a phone',()=>{
   const fn=ops.slice(ops.indexOf('function myTrainingHtml'),ops.indexOf('function trainingDashboardHtml'));
-  assert.match(fn,/trainingSortCourses\(state\.myTrainingCourses/);
+  assert.match(fn,/trainingSortCourses\(mine\.filter\(c => !trainingIsInternalCourse\(c\)\)\)\.concat\(trainingSortCourses\(mine\.filter\(c => trainingIsInternalCourse\(c\)\)\)\)/);
   assert.doesNotMatch(fn,/localeCompare/);
   assert.match(ops,/ops-training-course ops-training-course-mine/);
   assert.match(ops,/details\.ops-training-course-mine>summary \.ops-training-course-badges \{ flex:1 1 100%/);
