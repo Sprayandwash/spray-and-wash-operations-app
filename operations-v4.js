@@ -13,8 +13,8 @@
   const ASSET_FILE_MAX_BYTES = 20 * 1024 * 1024;
   const TASK_STATUSES = ['Open','In Progress','Waiting on Parts','Waiting on Someone','Completed','Deferred'];
   const PRIORITIES = ['Low','Medium','High','Critical'];
-  const MACHINERY_TYPE_CODES = { Engine:'ENG', Gearbox:'GBX', Pump:'PMP' };
-  const MACHINERY_TYPE_LABELS = { Engine:'Engine', Gearbox:'Reduction gearbox', Pump:'Pump' };
+  const MACHINERY_TYPE_CODES = { Engine:'ENG', Gearbox:'GBX', Pump:'PMP', 'Hoses & Reels':'HSR', 'Unloader valve':'UNL' };
+  const MACHINERY_TYPE_LABELS = { Engine:'Engine', Gearbox:'Reduction gearbox', Pump:'Pump', 'Hoses & Reels':'Hoses & Reels', 'Unloader valve':'Unloader valve' };
   const MACHINERY_SIDE_CODES = { Driver:'DS', Passenger:'PS' };
   const ROLE_DEFS = ['Admin','Height equipment manager','Height equipment user','Maintenance manager','Vehicle inspector','Training manager'];
   const REGRESSION_RULES = window.SWOperationsRules || {};
@@ -223,7 +223,9 @@
     if(category === 'engine') return type === 'Engine';
     if(category === 'pump') return type === 'Pump';
     if(category === 'gearbox') return type === 'Gearbox';
-    if(category === 'hose reel') return /hose\s*reel/i.test(String(machinery?.equipment_type || machinery?.name || ''));
+    if(category === 'hoses & reels') return type === 'Hoses & Reels';
+    if(category === 'unloader valve') return type === 'Unloader valve';
+    if(category === 'hose reel') return type === 'Hoses & Reels' || /hose\s*reel/i.test(String(machinery?.equipment_type || machinery?.name || ''));
     if(category === 'pressure system') return /pressure\s*system/i.test(String(machinery?.equipment_type || machinery?.name || ''));
     // A general procedure belongs on a whole water-blaster asset, not each engine,
     // pump, or gearbox sub-asset.
@@ -363,6 +365,22 @@
       .ops-asset-files-view div,.ops-asset-files div{overflow-wrap:anywhere;min-width:0}
       .ops-pill,.ops-role-chip,.ops-toggle-on,.ops-toggle-off{white-space:nowrap;}
       table.ops-table.ops-table-fixed{min-width:1000px;}
+      .ops-task-row{cursor:pointer}.ops-task-row:hover>td{background:#f3f8fd}
+      @media(max-width:720px){
+        table.ops-table.ops-tasks-table{min-width:0;display:block;table-layout:auto}
+        .ops-tasks-table colgroup,.ops-tasks-table .ops-task-head{display:none}
+        .ops-tasks-table tbody{display:block}
+        .ops-tasks-table tr.ops-task-row{display:block;border:1px solid #dbe3ec;border-radius:12px;margin:.6rem;padding:.35rem .7rem;background:#fff}
+        .ops-tasks-table tr.ops-task-row>td{display:block;border:0!important;padding:.2rem 0;background:transparent!important}
+        .ops-tasks-table tr.ops-task-row>td[data-label]::before{content:attr(data-label) ": ";font-weight:800;color:#475569}
+        .ops-tasks-table tr.ops-task-row>td:nth-child(1),.ops-tasks-table tr.ops-task-row>td:nth-child(2){display:inline-block;margin-right:.5rem}
+        .ops-tasks-table tr.ops-task-row>td:nth-child(1)::before,.ops-tasks-table tr.ops-task-row>td:nth-child(2)::before{content:none}
+        .ops-tasks-table tr.ops-task-row.ops-task-row-open{border:2px solid #1f5f9f;border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0;background:#e8f1fb}
+        .ops-tasks-table tr.ops-task-detail-row{display:block;border:2px solid #1f5f9f;border-top:0;border-radius:0 0 12px 12px;margin:0 .6rem .6rem;background:#e8f1fb}
+        .ops-tasks-table tr.ops-task-detail-row>td{display:block;border:0;padding:.4rem .7rem!important}
+        .ops-tasks-table .ops-form{grid-template-columns:1fr}
+        .ops-table-wrap:has(.ops-tasks-table){overflow-x:hidden;border:0;background:transparent}
+      }
       .ops-table-fixed th,.ops-table-fixed td{padding:.55rem .5rem;}
       .ops-table-wrap:not(.ops-matrix-wrap) { max-height:75vh; overflow:auto; }
       .ops-table-wrap:has(.ops-task-detail-row) { max-height:none; }
@@ -401,6 +419,9 @@
       .ops-evidence-link:hover, .ops-evidence-link:focus-visible { text-decoration:underline; }
       .ops-evidence-remove { flex:none; padding:6px 10px; min-height:0; font-size:.82rem; }
       .ops-evidence-empty { margin:.5rem 0; }
+      .ops-pw-wrap { display:flex; gap:.4rem; align-items:center; }
+      .ops-pw-wrap input { flex:1 1 auto; min-width:0; }
+      .ops-pw-show { flex:none; min-height:0; padding:6px 10px; font-size:.82rem; }
       .ops-add-file-group { display:flex; align-items:stretch; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
       .ops-add-file-group .ops-btn { display:inline-flex; align-items:center; justify-content:center; }
       .ops-file-modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.6); display:flex; align-items:center; justify-content:center; padding:1.2rem; z-index:1000; }
@@ -671,6 +692,13 @@
       .ops-form textarea { min-height:56px; }
       .ops-form label .ops-subtle { font-weight:400; margin:0; }
       details.ops-training-course>summary { padding:.65rem 1rem; }
+      @media (max-width:720px){
+        details.ops-training-course-mine>summary { flex-wrap:wrap; row-gap:.35rem; }
+        details.ops-training-course-mine>summary .ops-training-course-title { flex:1 1 0; min-width:0; overflow:visible; flex-wrap:wrap; }
+        details.ops-training-course-mine>summary .ops-training-course-title strong { white-space:normal; overflow:visible; text-overflow:clip; }
+        details.ops-training-course-mine>summary .ops-training-course-badges { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:.4rem; margin-left:2rem; }
+        details.ops-training-course-mine>summary .ops-training-course-badges .ops-pill { min-width:0; justify-self:auto; }
+      }
       .ops-training-course-body { padding:0 1rem .75rem; }
       .ops-training-course-body > p.ops-subtle { margin:.15rem 0 .4rem; }
       .ops-record-card { padding:.6rem .85rem; margin:.5rem 0; }
@@ -1400,7 +1428,7 @@
       ? (synced ? `${trainingEvidenceListHtml(files, false)} <span class="ops-subtle">Synced from Height Equipment.</span>` : `${trainingEvidenceListHtml(files, false)} ${trainingEvidenceUploadHtml(record.id)}`)
       : `<span class="ops-subtle">Ask your manager to add a record first, then you can attach a scan here.</span>`;
     const isOpen = state.trainingExpandedCourseIds.has(String(course.id));
-    return `<details class="ops-card ops-training-course" data-ops-course-id="${course.id}" ${isOpen ? 'open' : ''}>
+    return `<details class="ops-card ops-training-course ops-training-course-mine" data-ops-course-id="${course.id}" ${isOpen ? 'open' : ''}>
       <summary><span class="ops-training-course-title"><strong>${esc(course.name)}</strong>${synced ? ' <span class="ops-pill ops-muted">Synced</span>' : ''}</span><span class="ops-training-course-badges"><span>${compulsory ? '<span class="ops-pill ops-ok">Compulsory</span>' : ''}</span><span class="ops-pill ${status.pillClass}">${esc(status.label)}</span></span></summary>
       <div class="ops-training-course-body">
         <p class="ops-subtle">${trainingCourseTypeLabel(course)} · Expiry: ${expiryText}</p>
@@ -1414,7 +1442,8 @@
     const person = state.myTrainingPerson;
     if(!person) return `<div class="ops-card"><h3>My Training</h3><p class="ops-subtle">No training profile is linked to your account yet. Ask your manager to add you to the Training Matrix.</p></div>`;
     const applicableCourseIds = state.myTrainingMatrix.filter(m => m.applicable).map(m => String(m.course_id));
-    const courses = state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id))).slice().sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    const mine = state.myTrainingCourses.filter(c => c.active !== false && applicableCourseIds.includes(String(c.id)));
+    const courses = trainingSortCourses(mine.filter(c => !trainingIsInternalCourse(c))).concat(trainingSortCourses(mine.filter(c => trainingIsInternalCourse(c))));
     const sections = courses.length ? courses.map(c => {
       const entry = myTrainingMatrixEntry(c.id);
       const compulsory = !!entry?.compulsory;
@@ -2887,6 +2916,58 @@
     const type=kind==='height-failed'?'failed':kind==='height-soon'?'dueSoon':kind==='height-no-inspection'?'noInspection':'overdue';
     setTimeout(()=>window.SWHeightAttention?.open(type),160);
   }
+  // ---- Round 22: push tap-through, vehicle holders -------------------------------------------
+  function readPushOpenFromUrl(href){
+    try{
+      const u=new URL(href||location.href, location.href); const kind=u.searchParams.get('open'); if(!kind) return null;
+      const target={kind,id:u.searchParams.get('id')||''};
+      if(!href){ u.searchParams.delete('open'); u.searchParams.delete('id'); history.replaceState(null,'',u.pathname+(u.search||'')+u.hash); }
+      return target;
+    }catch(_){ return null; }
+  }
+  // A tapped push opens the item that produced it, but only on screens the person's role can open.
+  // Anything else leaves them on the app home.
+  function applyPushOpen(){
+    const target=state.pendingPushOpen; if(!target||!state.user||state.accountAccess?.must_change_password) return;
+    state.pendingPushOpen=null;
+    if(target.kind==='task' && target.id && canAccessSharedTasks()) return openAttentionItem('task',target.id);
+    if(target.kind==='vehicle-check' && canUseVehicleChecks()) return openAttentionItem('vehicle-check-due',target.id);
+  }
+  async function loadVehicleHolders(){
+    state.vehicleHolders=[]; state.assignablePeople=state.assignablePeople||[];
+    if(!state.user||!state.sb) return;
+    try{
+      const r=await state.sb.rpc('vehicle_holder_overview');
+      if(r.error){ if(!/does not exist|Could not find/i.test(r.error.message||'')) console.warn('Vehicle holders unavailable:',r.error.message); }
+      else state.vehicleHolders=r.data||[];
+      if(isAdmin()){ const p=await state.sb.rpc('assignable_people'); if(!p.error) state.assignablePeople=p.data||[]; }
+    }catch(err){ console.warn('Vehicle holders unavailable:',err.message); }
+    renderMyVehiclePanel();
+  }
+  function renderMyVehiclePanel(){
+    const panel=document.getElementById('myVehiclePanel'); if(!panel) return;
+    if(!state.user||!(canUseVehicleChecks()||isAdmin())||!(state.vehicleHolders||[]).length){ panel.innerHTML=''; return; }
+    const mine=state.vehicleHolders.find(v=>String(v.holder_user_id)===String(state.user.id));
+    const options=state.vehicleHolders.filter(v=>v.status==='Active').map(v=>`<option value="${esc(v.vehicle_id)}" ${mine&&String(mine.vehicle_id)===String(v.vehicle_id)?'selected':''}>${esc(v.rego||v.name)}${v.holder_name&&!(mine&&String(mine.vehicle_id)===String(v.vehicle_id))?` (held by ${esc(v.holder_name)})`:''}</option>`).join('');
+    panel.innerHTML=`<div class="pushSettings"><h3>My vehicle</h3><p class="muted">Choose the vehicle you drive. You get a reminder when its two-weekly vehicle check is due.</p><select id="myVehicleSelect" onchange="chooseMyVehicle(this.value)"><option value="">No Vehicle Assigned</option>${options}</select></div>`;
+  }
+  async function chooseMyVehicle(vehicleId){
+    const r=await state.sb.rpc('claim_my_vehicle',{p_vehicle_id:vehicleId||null});
+    if(r.error) alert(r.error.message);
+    await loadVehicleHolders();
+  }
+  async function adminSetVehicleHolder(vehicleId,userId){
+    if(!isAdmin()) return alert('Admin access is required.');
+    const r=await state.sb.rpc('admin_set_vehicle_holder',{p_vehicle_id:vehicleId,p_user_id:userId||null});
+    if(r.error) alert(r.error.message);
+    await loadVehicleHolders(); render();
+  }
+  function vehicleHoldersAdminHtml(){
+    const rows=(state.vehicleHolders||[]).filter(v=>v.status==='Active');
+    const people=state.assignablePeople||[];
+    if(!rows.length) return '<p class="ops-subtle">No active vehicles.</p>';
+    return `<p class="ops-subtle">Who drives each vehicle. They receive its two-weekly vehicle-check reminder. Choosing a person who already has another vehicle moves them.</p><div class="ops-table-wrap"><table class="ops-table"><tr><th>Vehicle</th><th>Driver</th></tr>${rows.map(v=>`<tr><td>${esc(v.rego||v.name)}</td><td><select data-ops-vehicle-holder="${esc(v.vehicle_id)}"><option value="">No Vehicle Assigned</option>${people.map(p=>`<option value="${esc(p.user_id)}" ${String(p.user_id)===String(v.holder_user_id)?'selected':''}>${esc(p.display_name)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`;
+  }
   function appIcon(name, className){
     const icons={
       height:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>',
@@ -3061,6 +3142,8 @@
     if(revision!==state.authRevision) return;
     await loadAll();
     opsNavRestoreAfterReload();
+    loadVehicleHolders();
+    applyPushOpen();
   }
 
 
@@ -3362,7 +3445,7 @@
   function bodyHtml(){
     if(!state.user) return `<div class="ops-card"><h3>Sign in required</h3><p>Use the existing sign-in area first, then open Vehicle Checks or Maintenance.</p></div>`;
     if(state.accountAccess?.status === 'Blocked') return `<div class="ops-card"><h3>Account access is blocked</h3><p>Please contact an Administrator.</p><button class="ops-btn" type="button" data-ops-sign-out>Sign out</button></div>`;
-    if(state.accountAccess?.must_change_password) return `<div class="ops-card"><h3>Create your own password</h3><p>Your temporary password can only be used to set a personal password.</p><form id="opsFirstPasswordForm" class="ops-form"><label>New password<input id="opsFirstPassword" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input id="opsFirstPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required></label><div class="ops-actions"><button class="ops-btn primary" type="submit">Save password and continue</button><button class="ops-btn ghost" type="button" data-ops-sign-out>Sign out</button></div></form></div>`;
+    if(state.accountAccess?.must_change_password) return `<div class="ops-card"><h3>Create your own password</h3><p>Your temporary password can only be used to set a personal password.</p><form id="opsFirstPasswordForm" class="ops-form"><label>New password${passwordShowHtml('opsFirstPassword','autocomplete="new-password" minlength="12" required')}</label><label>Confirm new password${passwordShowHtml('opsFirstPasswordConfirm','autocomplete="new-password" minlength="12" required')}</label><div class="ops-actions"><button class="ops-btn primary" type="submit">Save password and continue</button><button class="ops-btn ghost" type="button" data-ops-sign-out>Sign out</button></div></form></div>`;
     if(state.currentView === 'app-tasks'){
       if(!canAccessSharedTasks()) return `<div class="ops-card"><h3>No task access</h3><p>Your account does not have access to shared tasks.</p></div>`;
       return tasksHtml(true);
@@ -3542,6 +3625,42 @@
       .filter(w=>String(w.assigned_vehicle_id||'')===String(vehicleId))
       .sort((a,b)=>String(a.mounting_side||'').localeCompare(String(b.mounting_side||'')) || machineryTypeLabel(a).localeCompare(machineryTypeLabel(b)));
   }
+  function passwordShowHtml(id, attrs){
+    return `<span class="ops-pw-wrap"><input id="${id}" type="password" ${attrs||''}><button class="ops-btn ghost ops-pw-show" type="button" data-ops-show-password="${id}" aria-label="Show password">Show</button></span>`;
+  }
+  function generateTempPassword(){
+    const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const out=[]; const buf=new Uint32Array(16); crypto.getRandomValues(buf);
+    for(let i=0;i<16;i++) out.push(chars[buf[i]%chars.length]);
+    return out.join('');
+  }
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }
+    catch(_){
+      const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.focus(); t.select();
+      let ok=false; try{ ok=document.execCommand('copy'); }catch(_e){} t.remove(); return ok;
+    }
+  }
+  function installPasswordTools(){
+    if(window.__opsPasswordTools) return; window.__opsPasswordTools=true;
+    document.addEventListener('click', async ev=>{
+      const show=ev.target.closest?.('[data-ops-show-password]');
+      if(show){ const el=byId(show.dataset.opsShowPassword); if(el){ const hidden=el.type==='password'; el.type=hidden?'text':'password'; show.textContent=hidden?'Hide':'Show'; } return; }
+      const gen=ev.target.closest?.('[data-ops-generate-password]');
+      if(gen){ const el=byId(gen.dataset.opsGeneratePassword); if(el){ el.value=generateTempPassword(); el.type='text'; const b=document.querySelector(`[data-ops-show-password="${gen.dataset.opsGeneratePassword}"]`); if(b) b.textContent='Hide'; } return; }
+      const copy=ev.target.closest?.('[data-ops-copy-password]');
+      if(copy){ const v=byId(copy.dataset.opsCopyPassword)?.value||''; if(!v) return alert('Enter or generate a password first.'); const old=copy.textContent; copy.textContent=(await copyText(v))?'Copied':'Copy failed'; setTimeout(()=>{copy.textContent=old;},1500); return; }
+      const details=ev.target.closest?.('[data-ops-copy-signin-details]');
+      if(details){
+        const email=String(byId('opsAccountEmail')?.value||'').trim(), pw=byId('opsAccountTempPassword')?.value||'';
+        if(!email||!pw) return alert('Enter the email and a temporary password first.');
+        const address=location.href.split('#')[0].split('?')[0];
+        const text=`Spray & Wash operations app\nAddress: ${address}\nEmail: ${email}\nTemporary password: ${pw}\nYou will be asked to create your own password the first time you sign in.`;
+        const old=details.textContent; details.textContent=(await copyText(text))?'Copied':'Copy failed'; setTimeout(()=>{details.textContent=old;},1500);
+      }
+    });
+  }
+  function noOilType(type){ return type==='Hoses & Reels' || type==='Unloader valve'; }
   function specValue(label, value, suffix=''){
     if(value === null || value === undefined || value === '') return '';
     return `<div><strong>${esc(label)}:</strong> ${esc(value)}${esc(suffix)}</div>`;
@@ -3555,6 +3674,12 @@
     ];
     if(type === 'Engine'){
       common.push(specValue('Spark plug',w.spark_plug_part_number),specValue('Air filter',w.air_filter_part_number));
+    }
+    if(type === 'Hoses & Reels'){
+      common.push(specValue('Swivel make/model',w.swivel_make_model),specValue('Swivel seal kit part no.',w.swivel_seal_kit_part_number));
+    }
+    if(type === 'Unloader valve'){
+      common.push(specValue('Service kit part no.',w.unloader_service_kit_part_number));
     }
     if(type === 'Pump'){
       common.push(specValue('Pressure',w.pressure_psi,' PSI'),specValue('Max output',w.max_output_lpm,' L/min'));
@@ -3775,7 +3900,7 @@
     }
     rows = rows.sort((a,b)=>completedList?String(b.completed_at||b.updated_at||b.created_at||'').localeCompare(String(a.completed_at||a.updated_at||a.created_at||'')):statusRank(a.status)-statusRank(b.status) || String(a.due_date||'9999').localeCompare(String(b.due_date||'9999')));
     if(!rows.length) return `<p class="ops-subtle">${completedList?'No completed tasks.':'No tasks yet.'}</p>`;
-    return `<div class="ops-table-wrap" style="margin-top:1rem"><table class="ops-table ops-table-fixed"><colgroup><col style="width:120px"><col style="width:85px"><col><col style="width:130px"><col style="width:120px"><col style="width:125px"><col style="width:125px"><col style="width:90px"></colgroup><tr><th>Status</th><th>Priority</th><th>Task</th><th>Target</th><th>Source</th><th>Responsible</th><th>Due</th><th>Actions</th></tr>${rows.map(t=>`<tr class="${String(state.openTaskId)===String(t.id)?'ops-task-row-open':''}"><td>${statusPill(t.status)}</td><td>${statusPill(t.priority)}</td><td><strong>${esc(t.title)}</strong><br><span class="ops-subtle">${esc(t.description||'')}</span></td><td>${esc(targetName(t))}</td><td>${esc(taskSourceLabel(t))}</td><td>${esc(t.assigned_role||'Maintenance manager')}</td><td>${nzDate(t.due_date)}</td><td><button class="ops-btn ghost" data-ops-open-task="${t.id}">${String(state.openTaskId)===String(t.id)?'Close':'Open'}</button></td></tr>${String(state.openTaskId)===String(t.id)?(taskDetailInlineRendered=true,`<tr class="ops-task-detail-row"><td colspan="8">${taskDetailHtml(t.id,true)}</td></tr>`):''}`).join('')}</table></div>`;
+    return `<div class="ops-table-wrap" style="margin-top:1rem"><table class="ops-table ops-table-fixed ops-tasks-table"><colgroup><col style="width:120px"><col style="width:85px"><col><col style="width:130px"><col style="width:120px"><col style="width:125px"><col style="width:125px"></colgroup><tr class="ops-task-head"><th>Status</th><th>Priority</th><th>Task</th><th>Target</th><th>Source</th><th>Responsible</th><th>Due</th></tr>${rows.map(t=>`<tr class="ops-task-row ${String(state.openTaskId)===String(t.id)?'ops-task-row-open':''}" data-ops-open-task-row="${t.id}" tabindex="0" role="button" aria-expanded="${String(state.openTaskId)===String(t.id)}"><td data-label="Status">${statusPill(t.status)}</td><td data-label="Priority">${statusPill(t.priority)}</td><td><strong>${String(state.openTaskId)===String(t.id)?'▾':'▸'} ${esc(t.title)}</strong><br><span class="ops-subtle">${esc(t.description||'')}</span></td><td data-label="Target">${esc(targetName(t))}</td><td data-label="Source">${esc(taskSourceLabel(t))}</td><td data-label="Responsible">${esc(t.assigned_role||'Maintenance manager')}</td><td data-label="Due">${nzDate(t.due_date)}</td></tr>${String(state.openTaskId)===String(t.id)?(taskDetailInlineRendered=true,`<tr class="ops-task-detail-row"><td colspan="7">${taskDetailHtml(t.id,true)}</td></tr>`):''}`).join('')}</table></div>`;
   }
   function taskSourceLabel(task){
     const module=String(task?.source_module||'').replace(/_/g,' ');
@@ -3784,6 +3909,31 @@
   }
   function statusRank(s){ return {'Open':0,'In Progress':1,'Waiting on Parts':2,'Waiting on Someone':3,'Deferred':4,'Completed':5}[s] ?? 5; }
 
+  // Automatic training tasks are information only: they close when the record is added or the requirement is removed.
+  function trainingTaskAuto(t){ return /^training_(record_expiry|matrix_missing):/.test(String(t?.automatic_key||'')); }
+  function trainingTaskInfo(t){
+    const key=String(t?.automatic_key||'');
+    if(key.startsWith('training_matrix_missing:')){ const parts=key.split(':'); return {kind:'missing',personId:parts[1]||t.target_record_id||'',courseId:parts[2]||''}; }
+    if(key.startsWith('training_record_expiry:')){ const rec=(state.trainingRecords||[]).find(r=>String(r.id)===key.split(':')[1]); return {kind:'expiry',personId:rec?.person_id||t.target_record_id||'',courseId:rec?.course_id||''}; }
+    return {kind:'other',personId:t?.target_record_id||'',courseId:''};
+  }
+  function trainingTaskPanelHtml(t){
+    const label=String(t.automatic_key||'').startsWith('training_matrix_missing:')?'Add training record':'Update training record';
+    return `<div class="ops-actions">${canUseTraining()?`<button class="ops-btn primary" type="button" data-ops-training-task="${esc(t.id)}">${label}</button>`:''}<button class="ops-btn ghost" type="button" data-ops-action="closeTask">Close</button></div>`;
+  }
+  async function goToTrainingForTask(taskId){
+    const t=state.tasks.find(x=>String(x.id)===String(taskId)); if(!t||!canUseTraining()) return;
+    state.currentModule='training'; setTopTabsMode('none');
+    await loadTrainingData();
+    const info=trainingTaskInfo(t);
+    if(!info.personId){ showOperations('training-dashboard'); return; }
+    openTrainingPerson(info.personId);
+    if(info.courseId){
+      state.trainingRecordFormOpen=true; state.editingRecordId=''; state.trainingRecordFormCourseId=info.courseId; state.trainingEvidenceError=null;
+      if(state.trainingExpandedCourseIds&&state.trainingExpandedCourseIds.add){ state.trainingExpandedCourseIds.add(info.courseId); state.trainingExpandedCourseIds.add(String(info.courseId)); }
+    }
+    render();
+  }
   function taskDetailHtml(taskId, inline=false){
     const t = state.tasks.find(x=>x.id===taskId); if(!t) return '';
     const proc = state.procedures.find(p=>p.id===t.procedure_id);
@@ -3793,7 +3943,7 @@
       ${t.description ? `<p class="ops-task-description"><strong>What needs doing:</strong><br>${esc(t.description)}</p>` : ''}`;
     return `<div class="${inline?'ops-task-inline':'ops-card'}" id="opsTaskDetailCard" ${inline?'':'style="margin-top:1rem"'}>${header}
       ${proc ? `<h3>Guide: ${esc(proc.name)}</h3><p>${esc(proc.description||'')}</p><p><strong>Safety:</strong> ${esc(proc.safety_summary||'')}</p><p><strong>Tools:</strong> ${esc(proc.tools_required||'')}</p><p><strong>Parts:</strong> ${esc(proc.parts_required||'')}</p>` : ''}
-      ${!canUpdateTask(t)?`<p class="ops-subtle">This task is view-only for your role.</p><div class="ops-actions"><button class="ops-btn ghost" type="button" data-ops-action="closeTask">Close</button></div>`:steps.length ? `<form id="opsTaskCompleteForm" class="ops-form"><div class="ops-span-2">${steps.map(s=>`<div class="ops-step"><label><input type="checkbox" class="ops-task-step" value="${s.id}"> <strong>${s.step_number}. ${esc(s.title)}</strong></label><p>${esc(s.instruction)}</p>${s.safety_note?`<p class="ops-subtle"><strong>Safety:</strong> ${esc(s.safety_note)}</p>`:''}</div>`).join('')}</div>
+      ${trainingTaskAuto(t)?trainingTaskPanelHtml(t):!canUpdateTask(t)?`<p class="ops-subtle">This task is view-only for your role.</p><div class="ops-actions"><button class="ops-btn ghost" type="button" data-ops-action="closeTask">Close</button></div>`:steps.length ? `<form id="opsTaskCompleteForm" class="ops-form"><div class="ops-span-2">${steps.map(s=>`<div class="ops-step"><label><input type="checkbox" class="ops-task-step" value="${s.id}"> <strong>${s.step_number}. ${esc(s.title)}</strong></label><p>${esc(s.instruction)}</p>${s.safety_note?`<p class="ops-subtle"><strong>Safety:</strong> ${esc(s.safety_note)}</p>`:''}</div>`).join('')}</div>
         <label>New status<select id="opsTaskStatus">${optionList(TASK_STATUSES,t.status)}</select></label>
         <label class="ops-span-2">Completion / status notes<textarea id="opsTaskNotes">${esc(t.completion_notes||'')}</textarea></label>
         <label class="ops-span-2">Parts used, one per line<textarea id="opsTaskParts" placeholder="Engine oil - 0.6 L\nSpark plug - 1"></textarea></label>
@@ -4347,6 +4497,7 @@
     e.preventDefault();
     const task = state.tasks.find(t=>t.id===state.openTaskId); if(!task) return;
     if(!canUpdateTask(task)) return alert('This task is assigned to a role you cannot manage.');
+    if(trainingTaskAuto(task)) return alert('Training tasks close by themselves when the training record is added.');
     const status = byId('opsTaskStatus').value;
     const update = {
       status,
@@ -4998,15 +5149,20 @@
     const identifier = w.id ? machineryIdentifier(w) : buildInstalledMachineryIdentifier(state.vehicles.find(v=>String(v.id)===String(selectedVehicle))?.rego,selectedSide,selectedType);
     return `<form id="opsWashingForm" class="ops-form">
       <input type="hidden" id="opsWashId" value="${esc(w.id||'')}">
-      <label>Machinery type *<select id="opsMachineryType" required><option value="Engine" ${selectedType==='Engine'?'selected':''}>Engine</option><option value="Gearbox" ${selectedType==='Gearbox'?'selected':''}>Reduction gearbox</option><option value="Pump" ${selectedType==='Pump'?'selected':''}>Pump</option></select></label>
+      <label>Machinery type *<select id="opsMachineryType" required><option value="Engine" ${selectedType==='Engine'?'selected':''}>Engine</option><option value="Gearbox" ${selectedType==='Gearbox'?'selected':''}>Reduction gearbox</option><option value="Pump" ${selectedType==='Pump'?'selected':''}>Pump</option><option value="Hoses & Reels" ${selectedType==='Hoses & Reels'?'selected':''}>Hoses &amp; Reels</option><option value="Unloader valve" ${selectedType==='Unloader valve'?'selected':''}>Unloader valve</option></select></label>
+      ${w.id?'':'<label class="ops-span-2">Copy details from<select id="opsMachineryCopyFrom"><option value="">Do not copy (start blank)</option></select><small class="ops-subtle">Optional. Pick an existing sub-asset of this type to fill in the matching details. Serial number, photo, vehicle and side are never copied.</small></label>'}
       <label>Identifier<input id="opsMachineryIdentifier" value="${esc(identifier)}" placeholder="Generated when saved" readonly></label>
       <label>Vehicle<select id="opsWashVehicle" ${w.id?'disabled':''}><option value="">Unassigned / spare</option>${state.vehicles.map(v=>`<option value="${v.id}" ${String(v.id)===String(selectedVehicle)?'selected':''}>${esc(normalizeRego(v.rego) || v.name)}</option>`).join('')}</select>${w.id?'<small class="ops-subtle">Use Transfer on the asset card to change its vehicle.</small>':''}</label>
       <label>Installation side<select id="opsMachinerySide" ${w.id?'disabled':''}><option value="">Not installed</option>${optionList(['Driver','Passenger'],selectedSide)}</select></label>
-      <label>Make/model<input id="opsMachineryMakeModel" value="${esc(w.make_model||'')}"></label>
-      <label>Serial number<input id="opsWashSerial" value="${esc(w.serial_number||'')}"></label>
+      <div class="ops-machinery-fields ops-span-2" data-machinery-types="Engine,Gearbox,Pump"><div class="ops-form">
+        <label>Make/model<input id="opsMachineryMakeModel" value="${esc(w.make_model||'')}"></label>
+        <label>Serial number<input id="opsWashSerial" value="${esc(w.serial_number||'')}"></label>
+      </div></div>
       <label>Status<select id="opsWashStatus">${optionList(['Active','Inactive','Retired','Quarantined'], w.status||'Active')}</select></label>
-      <label>Oil grade<input id="opsMachineryOilGrade" value="${selectedOilGrade}" readonly><small class="ops-subtle">Set automatically from machinery type.</small></label>
-      <label>Oil volume (L)<input id="opsMachineryOilVolume" type="number" min="0" step="0.01" value="${esc(w.oil_volume_l??'')}"></label>
+      <div class="ops-machinery-fields ops-span-2" data-machinery-types="Engine,Gearbox,Pump"><div class="ops-form">
+        <label>Oil grade<input id="opsMachineryOilGrade" value="${selectedOilGrade}" readonly><small class="ops-subtle">Set automatically from machinery type.</small></label>
+        <label>Oil volume (L)<input id="opsMachineryOilVolume" type="number" min="0" step="0.01" value="${esc(w.oil_volume_l??'')}"></label>
+      </div></div>
       <div class="ops-machinery-fields ops-span-2" data-machinery-types="Engine"><div class="ops-form">
         <label>Spark-plug part number<input id="opsMachinerySparkPlug" value="${esc(w.spark_plug_part_number||'')}"></label>
         <label>Air-filter part number<input id="opsMachineryAirFilter" value="${esc(w.air_filter_part_number||'')}"></label>
@@ -5014,6 +5170,14 @@
       <div class="ops-machinery-fields ops-span-2" data-machinery-types="Pump"><div class="ops-form">
         <label>PSI rating<input id="opsMachineryPressure" type="number" min="0" step="1" value="${esc(w.pressure_psi??'')}"></label>
         <label>Maximum volume output (L/min)<input id="opsMachineryOutput" type="number" min="0" step="0.1" value="${esc(w.max_output_lpm??'')}"></label>
+      </div></div>
+      <div class="ops-machinery-fields ops-span-2" data-machinery-types="Hoses & Reels"><div class="ops-form">
+        <label>Swivel make/model<input id="opsMachinerySwivel" value="${esc(w.swivel_make_model||'')}"></label>
+        <label>Swivel seal kit part number<input id="opsMachinerySwivelSeal" value="${esc(w.swivel_seal_kit_part_number||'')}"></label>
+      </div></div>
+      <div class="ops-machinery-fields ops-span-2" data-machinery-types="Unloader valve"><div class="ops-form">
+        <label>Make/model<input id="opsMachineryUnloaderMakeModel" value="${esc(w.make_model||'')}"></label>
+        <label>Service kit part number<input id="opsMachineryUnloaderKit" value="${esc(w.unloader_service_kit_part_number||'')}"></label>
       </div></div>
       ${assetPhotoFieldHtml('opsWashPhoto', w.photo_path)}
       ${w.id ? assetFilesListHtml('washing_equipment', w.id) : ''}
@@ -5065,6 +5229,27 @@
     const preview = buildInstalledMachineryIdentifier(vehicle?.rego,side?.value,type) || existing?.asset_identifier || '';
     if(byId('opsMachineryIdentifier')) byId('opsMachineryIdentifier').value = preview;
     if(byId('opsMachineryOilGrade'))byId('opsMachineryOilGrade').value=type==='Pump'?'15W40':'10W30';
+    updateMachineryCopyOptions(type);
+  }
+  const MACHINERY_COPY_FIELDS = [
+    ['opsMachineryMakeModel','make_model'],['opsMachineryOilVolume','oil_volume_l'],['opsMachinerySparkPlug','spark_plug_part_number'],
+    ['opsMachineryAirFilter','air_filter_part_number'],['opsMachineryPressure','pressure_psi'],['opsMachineryOutput','max_output_lpm'],
+    ['opsMachinerySwivel','swivel_make_model'],['opsMachinerySwivelSeal','swivel_seal_kit_part_number'],
+    ['opsMachineryUnloaderMakeModel','make_model'],['opsMachineryUnloaderKit','unloader_service_kit_part_number']
+  ];
+  function machineryCopyCandidates(type){
+    return state.washEquipment.filter(w=>machineryType(w)===type && w.status!=='Retired').sort((a,b)=>String(machineryIdentifier(a)).localeCompare(String(machineryIdentifier(b))));
+  }
+  function updateMachineryCopyOptions(type){
+    const select=byId('opsMachineryCopyFrom');
+    if(!select || select.dataset.type===type) return;
+    select.dataset.type=type;
+    select.innerHTML='<option value="">Do not copy (start blank)</option>'+machineryCopyCandidates(type).map(w=>`<option value="${esc(w.id)}">${esc(machineryIdentifier(w))}${w.make_model?' · '+esc(w.make_model):''}</option>`).join('');
+  }
+  function applyMachineryCopy(){
+    const source=state.washEquipment.find(w=>String(w.id)===String(byId('opsMachineryCopyFrom')?.value||''));
+    if(!source) return;
+    MACHINERY_COPY_FIELDS.forEach(([id,field])=>{ const el=byId(id); if(el) el.value=source[field]??''; });
   }
   async function saveVehicle(e){
     e.preventDefault(); if(!canManage()) return alert('Only Admin or Maintenance manager users can save vehicles.');
@@ -5133,13 +5318,16 @@
       asset_identifier:identifier, name:`${machineryTypeLabel(type)} - ${identifier}`, machinery_type:type,
       equipment_type:machineryTypeLabel(type), make_model:textOrNull('opsMachineryMakeModel'), serial_number:textOrNull('opsWashSerial'),
       assigned_vehicle_id:vehicleId, mounting_side:side, status:byId('opsWashStatus').value,
-      oil_grade:type==='Pump'?'15W40':'10W30',
-      oil_volume_l:numberOrNull('opsMachineryOilVolume'), spark_plug_part_number:type==='Engine'?textOrNull('opsMachinerySparkPlug'):null,
+      oil_grade:noOilType(type)?null:(type==='Pump'?'15W40':'10W30'),
+      oil_volume_l:noOilType(type)?null:numberOrNull('opsMachineryOilVolume'), spark_plug_part_number:type==='Engine'?textOrNull('opsMachinerySparkPlug'):null,
       air_filter_part_number:type==='Engine'?textOrNull('opsMachineryAirFilter'):null,
       pressure_psi:type==='Pump'?numberOrNull('opsMachineryPressure'):null,
       max_output_lpm:type==='Pump'?numberOrNull('opsMachineryOutput'):null,
       service_notes:textOrNull('opsMachineryServiceNotes'), created_by:state.user.id
     };
+    if(noOilType(type)) Object.assign(row,{make_model:null,serial_number:null});
+    if(type==='Hoses & Reels') Object.assign(row,{swivel_make_model:textOrNull('opsMachinerySwivel'),swivel_seal_kit_part_number:textOrNull('opsMachinerySwivelSeal')});
+    if(type==='Unloader valve') Object.assign(row,{make_model:textOrNull('opsMachineryUnloaderMakeModel'),unloader_service_kit_part_number:textOrNull('opsMachineryUnloaderKit')});
     const file=assetPhotoFile('opsWashPhoto');
     let upload=null;
     try{
@@ -5579,7 +5767,10 @@
     { machineryType:'Gearbox', name:'Oil changed' },
     { machineryType:'Pump', name:'Oil changed' },
     { machineryType:'Pump', name:'Valves changed' },
-    { machineryType:'Pump', name:'Seals replaced' }
+    { machineryType:'Pump', name:'Seals replaced' },
+    { machineryType:'Unloader valve', name:'Service unloader valve' },
+    { machineryType:'Hoses & Reels', name:'Service swivel' },
+    { machineryType:'Hoses & Reels', name:'Replace hose' }
   ];
   function preventiveMaintenanceProcedureName(item){ return `PM - ${item.machineryType} - ${item.name}`; }
   function preventiveMaintenanceProcedure(item){ return state.procedures.find(p=>p.name===preventiveMaintenanceProcedureName(item)); }
@@ -5606,6 +5797,30 @@
     if(!vehicleId) return '<option value="">Select a vehicle or standalone machinery first</option>';
     const vehicleOption=!standalone ? `<option value="vehicle:${esc(vehicleId)}">Vehicle itself</option>` : '';
     return `<option value="">Select asset</option>${vehicleOption}${machinery.map(w=>`<option value="machinery:${esc(w.id)}">${esc(machineryTypeLabel(w))} · ${esc(machineryIdentifier(w))}</option>`).join('')}`;
+  }
+  function plannedMaintenanceItemChoices(target){
+    let type='';
+    if(String(target||'').startsWith('vehicle:')) type='Vehicle';
+    else if(String(target||'').startsWith('machinery:')) type=machineryType(state.washEquipment.find(w=>String(w.id)===String(target).slice('machinery:'.length)));
+    if(!type) return [];
+    return PREVENTIVE_MAINTENANCE_ITEMS.filter(item=>item.machineryType===type).map(item=>item.name);
+  }
+  function plannedMaintenanceItemOptions(target,selected){
+    if(!target) return '<option value="">Select an asset first</option>';
+    const choices=plannedMaintenanceItemChoices(target);
+    const other=selected&&!choices.includes(selected);
+    return '<option value="">Select item</option>'+choices.map(n=>`<option value="${esc(n)}" ${n===selected?'selected':''}>${esc(n)}</option>`).join('')+`<option value="__other" ${other?'selected':''}>Other (type your own)</option>`;
+  }
+  function updatePlannedMaintenanceItemOptions(){
+    const target=byId('opsPlannedMaintenanceTarget')?.value||'';
+    const select=byId('opsPlannedMaintenanceItem');
+    if(!select) return;
+    select.disabled=!target;
+    select.innerHTML=plannedMaintenanceItemOptions(target,'');
+    const wrap=byId('opsPlannedMaintenanceOtherWrap'); if(wrap) wrap.hidden=true;
+  }
+  function togglePlannedMaintenanceOther(){
+    const wrap=byId('opsPlannedMaintenanceOtherWrap'); if(wrap) wrap.hidden=byId('opsPlannedMaintenanceItem')?.value!=='__other';
   }
   function plannedMaintenanceTargetName(schedule){
     if(schedule.washing_equipment_id){ const machinery=state.washEquipment.find(w=>String(w.id)===String(schedule.washing_equipment_id)); return machinery?machineryIdentifier(machinery):'Unknown machinery'; }
@@ -5649,7 +5864,7 @@
     const vehicleId=schedule?.vehicle_id||state.vehicles.find(v=>String(v.id)===String(state.washEquipment.find(w=>String(w.id)===String(schedule?.washing_equipment_id))?.assigned_vehicle_id))?.id||'';
     const group=editing?(schedule?.washing_equipment_id?(vehicleId||'standalone'):vehicleId):'';
     const target=editing?(schedule?.washing_equipment_id?`machinery:${schedule.washing_equipment_id}`:`vehicle:${schedule.vehicle_id}`):'';
-    return `<div class="ops-card"><div class="ops-section-title"><h3>${editing?'Edit Maintenance Item':'Add Maintenance Item'}</h3><button class="ops-btn ghost" type="button" data-ops-action="closeMaintenanceItemEditor">Back to list</button></div><form id="opsPlannedMaintenanceForm" class="ops-form" style="margin-top:.8rem"><label>Vehicle or standalone machinery<select id="opsPlannedMaintenanceVehicle" required><option value="">Select asset group</option>${state.vehicles.filter(v=>v.status!=='Retired').map(v=>`<option value="${esc(v.id)}" ${String(group)===String(v.id)?'selected':''}>${esc(v.rego||v.name||'Vehicle')}</option>`).join('')}<option value="standalone" ${group==='standalone'?'selected':''}>Standalone machinery</option></select></label><label>Asset or sub-asset<select id="opsPlannedMaintenanceTarget" required ${group?'':'disabled'}>${target?plannedMaintenanceTargetOptions(group).replace(`value="${esc(target)}"`,`value="${esc(target)}" selected`):plannedMaintenanceTargetOptions(group)}</select></label><label>Maintenance item<input id="opsPlannedMaintenanceName" required value="${esc(row?.name||'')}" placeholder="e.g. Replace pressure hose"></label><label>Frequency<input id="opsPlannedMaintenanceFrequency" type="number" min="1" required value="${esc(row?.frequency??'')}" placeholder="e.g. 180"></label><label class="ops-span-2">Notes<textarea id="opsPlannedMaintenanceNotes" placeholder="Optional information about this planned work">${esc(procedure?.description||'')}</textarea></label><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">${editing?'Save changes':'Add Maintenance Item'}</button></div></form></div>`;
+    return `<div class="ops-card"><div class="ops-section-title"><h3>${editing?'Edit Maintenance Item':'Add Maintenance Item'}</h3><button class="ops-btn ghost" type="button" data-ops-action="closeMaintenanceItemEditor">Back to list</button></div><form id="opsPlannedMaintenanceForm" class="ops-form" style="margin-top:.8rem"><label>Vehicle or standalone machinery<select id="opsPlannedMaintenanceVehicle" required><option value="">Select asset group</option>${state.vehicles.filter(v=>v.status!=='Retired').map(v=>`<option value="${esc(v.id)}" ${String(group)===String(v.id)?'selected':''}>${esc(v.rego||v.name||'Vehicle')}</option>`).join('')}<option value="standalone" ${group==='standalone'?'selected':''}>Standalone machinery</option></select></label><label>Asset or sub-asset<select id="opsPlannedMaintenanceTarget" required ${group?'':'disabled'}>${target?plannedMaintenanceTargetOptions(group).replace(`value="${esc(target)}"`,`value="${esc(target)}" selected`):plannedMaintenanceTargetOptions(group)}</select></label><label>Maintenance item<select id="opsPlannedMaintenanceItem" required ${target?'':'disabled'}>${plannedMaintenanceItemOptions(target,row?.name||'')}</select></label><label id="opsPlannedMaintenanceOtherWrap" ${row?.name&&!plannedMaintenanceItemChoices(target).includes(row.name)?'':'hidden'}>Item name<input id="opsPlannedMaintenanceName" value="${esc(row?.name&&!plannedMaintenanceItemChoices(target).includes(row.name)?row.name:'')}" placeholder="e.g. Replace pressure hose"></label><label>Frequency<input id="opsPlannedMaintenanceFrequency" type="number" min="1" required value="${esc(row?.frequency??'')}" placeholder="e.g. 180"></label><label class="ops-span-2">Notes<textarea id="opsPlannedMaintenanceNotes" placeholder="Optional information about this planned work">${esc(procedure?.description||'')}</textarea></label><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">${editing?'Save changes':'Add Maintenance Item'}</button></div></form></div>`;
   }
   function dueNowPreventiveHtml(){
     const due = state.schedules.filter(s=>s.is_active !== false && scheduleIsDue(s));
@@ -5718,16 +5933,19 @@
     if(!target)return;
     target.disabled=!vehicleId;
     target.innerHTML=plannedMaintenanceTargetOptions(vehicleId);
+    updatePlannedMaintenanceItemOptions();
   }
   async function savePlannedMaintenanceItem(e){
     e.preventDefault();
     if(!canMaintain()) return alert('Only Admin or Maintenance manager users can add planned maintenance.');
     const target=byId('opsPlannedMaintenanceTarget')?.value||'';
-    const title=String(byId('opsPlannedMaintenanceName')?.value||'').trim();
+    const chosen=byId('opsPlannedMaintenanceItem')?.value||'';
+    const title=chosen==='__other'?String(byId('opsPlannedMaintenanceName')?.value||'').trim():chosen;
     const frequency=Number(byId('opsPlannedMaintenanceFrequency')?.value||0);
     const notes=String(byId('opsPlannedMaintenanceNotes')?.value||'').trim();
     if(!target) return opsFlagField('opsPlannedMaintenanceTarget','Choose an asset.');
-    if(!title) return opsFlagField('opsPlannedMaintenanceName','Enter the planned item.');
+    if(!chosen) return opsFlagField('opsPlannedMaintenanceItem','Choose the maintenance item.');
+    if(!title) return opsFlagField('opsPlannedMaintenanceName','Enter the maintenance item.');
     if(!Number.isFinite(frequency)||frequency<1) return opsFlagField('opsPlannedMaintenanceFrequency','Set how often, in whole days.');
     const editing=maintenanceItemCatalog().find(row=>row.key===state.editingMaintenanceItemKey&&row.kind==='planned')||null;
     const isMachinery=target.startsWith('machinery:');
@@ -5830,7 +6048,7 @@
     const editingPreload=rows.find(u=>String(u.id)===String(state.editingPreloadedUserId));
     const preloadName=editingPreload?.display_name || [editingPreload?.first_name,editingPreload?.last_name].filter(Boolean).join(' ');
     return `<div class="ops-admin-users"><h3>Users & Permissions</h3>
-      <details><summary>Create staff account</summary><div class="ops-admin-users-body"><form id="opsCreateStaffAccountForm" class="ops-form"><p class="ops-subtle ops-span-2">Creates a private account without sending an email. Give the temporary password to the staff member directly; they must create their own password at first sign-in.</p><label>First name<input id="opsAccountFirst" required></label><label>Last name<input id="opsAccountLast" required></label><label>Email<input id="opsAccountEmail" type="email" required></label><label>Temporary password<input id="opsAccountTempPassword" type="password" minlength="12" required></label><div class="ops-span-2"><strong>Permissions</strong><div class="ops-permission-grid">${ROLE_DEFS.map(role=>`<label class="ops-permission-check"><input type="checkbox" data-ops-account-role value="${esc(role)}"> <span><strong>${esc(role)}</strong><small>${esc(roleHelpText(role))}</small></span></label>`).join('')}</div></div><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">Create staff account</button></div></form></div></details>
+      <details><summary>Create staff account</summary><div class="ops-admin-users-body"><form id="opsCreateStaffAccountForm" class="ops-form"><p class="ops-subtle ops-span-2">Creates a private account without sending an email. Give the temporary password to the staff member directly; they must create their own password at first sign-in.</p><label>First name<input id="opsAccountFirst" required></label><label>Last name<input id="opsAccountLast" required></label><label>Email<input id="opsAccountEmail" type="email" required></label><label>Temporary password${passwordShowHtml('opsAccountTempPassword','minlength="12" required autocomplete="off"')}</label><div class="ops-span-2 ops-actions"><button class="ops-btn ghost" type="button" data-ops-generate-password="opsAccountTempPassword">Generate password</button><button class="ops-btn ghost" type="button" data-ops-copy-password="opsAccountTempPassword">Copy password</button><button class="ops-btn ghost" type="button" data-ops-copy-signin-details>Copy sign-in details</button></div><div class="ops-span-2"><strong>Permissions</strong><div class="ops-permission-grid">${ROLE_DEFS.map(role=>`<label class="ops-permission-check"><input type="checkbox" data-ops-account-role value="${esc(role)}"> <span><strong>${esc(role)}</strong><small>${esc(roleHelpText(role))}</small></span></label>`).join('')}</div></div><div class="ops-actions ops-span-2"><button class="ops-btn primary" type="submit">Create staff account</button></div></form></div></details>
       <details data-ops-keep-open="admin-current-users" ${state.editingActualUserId||editingPreload?'open':opsKeepOpen('admin-current-users')}><summary>Current Users</summary><div class="ops-admin-users-body">
         <h3>Current signed-in users</h3><p class="ops-subtle">Edit roles directly here. These are the live permissions used by the app.</p>${actualUsersHtml()}
         ${editingPreload?`<section class="ops-preload-edit"><h3>Edit pre-loaded user</h3><p class="ops-subtle">This legacy entry has not yet been claimed. Update it here, or delete it below. New accounts are created using Create staff account.</p>
@@ -5846,10 +6064,12 @@
         </form></section>`:''}
         <h3>Pre-loaded users</h3><p class="ops-subtle">Unclaimed entries can be edited or deleted. Claimed entries are an audit record; manage their permissions above.</p>${rows.length ? `<div class="ops-table-wrap"><table class="ops-table"><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Claimed</th><th>Actions</th></tr>${rows.map(u=>{const claimed=preloadedUserIsClaimed(u);return `<tr><td>${esc(u.display_name || [u.first_name,u.last_name].filter(Boolean).join(' '))}</td><td>${esc(u.email)}</td><td>${roleChips(u.roles||[])}</td><td>${u.active ? statusPill('Active') : statusPill('Inactive')}</td><td>${u.claimed_at ? nzDate(u.claimed_at) : 'Not yet'}</td><td>${claimed?'<span class="ops-subtle">Manage under Current Users</span>':`<button class="ops-btn" type="button" data-ops-edit-preload-user="${esc(u.id)}">Edit</button> <button class="ops-btn ghost" type="button" data-ops-delete-preload-user="${esc(u.id)}">Delete</button>`}</td></tr>`;}).join('')}</table></div>` : '<p class="ops-subtle">No pre-loaded users yet.</p>'}
       </div></details>
+      <details data-ops-keep-open="admin-vehicle-holders" ${opsKeepOpen('admin-vehicle-holders')}><summary>Vehicle drivers</summary><div class="ops-admin-users-body">${vehicleHoldersAdminHtml()}</div></details>
     </div>`;
   }
 
   function bindRenderedEvents(){
+    installPasswordTools();
     document.querySelectorAll('[data-ops-view]').forEach(btn => btn.addEventListener('click', () => {
       state.currentView = btn.dataset.opsView;
       state.openTaskId='';
@@ -5893,6 +6113,7 @@
     byId('opsMaintenanceLogForm')?.addEventListener('submit', saveMaintenanceLogEntry);
     byId('opsInspectionForm')?.addEventListener('submit', submitInspection);
     byId('opsManualTaskForm')?.addEventListener('submit', createManualTask);
+    document.querySelectorAll('[data-ops-vehicle-holder]').forEach(sel=>sel.addEventListener('change',()=>adminSetVehicleHolder(sel.dataset.opsVehicleHolder,sel.value)));
     byId('opsTaskCompleteForm')?.addEventListener('submit', saveTaskUpdate);
     byId('opsTaskSimpleForm')?.addEventListener('submit', saveTaskUpdate);
     byId('opsScheduleForm')?.addEventListener('submit', saveSchedule);
@@ -5918,6 +6139,8 @@
     byId('opsPlannedMaintenanceForm')?.addEventListener('submit', savePlannedMaintenanceItem);
     byId('opsStandardMaintenanceItemForm')?.addEventListener('submit', saveStandardMaintenanceItem);
     byId('opsPlannedMaintenanceVehicle')?.addEventListener('change', updatePlannedMaintenanceTargetOptions);
+    byId('opsPlannedMaintenanceTarget')?.addEventListener('change', updatePlannedMaintenanceItemOptions);
+    byId('opsPlannedMaintenanceItem')?.addEventListener('change', togglePlannedMaintenanceOther);
     document.querySelectorAll('[data-ops-maintenance-item]').forEach(row=>{ const open=()=>{state.editingMaintenanceItemKey=state.editingMaintenanceItemKey===row.dataset.opsMaintenanceItem?'':row.dataset.opsMaintenanceItem;state.addingMaintenanceItem=false;render();}; row.addEventListener('click',open);row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}}); });
     byId('opsServiceItemForm')?.addEventListener('submit', saveServiceItem);
     byId('opsServiceRunForm')?.addEventListener('submit', saveServiceRun);
@@ -6126,6 +6349,7 @@
     byId('opsWashingForm')?.addEventListener('input', ()=>captureFormDraft('opsWashingForm','machinery'));
     byId('opsWashingForm')?.addEventListener('change', ()=>captureFormDraft('opsWashingForm','machinery'));
     ['opsMachineryType','opsWashVehicle','opsMachinerySide'].forEach(id=>byId(id)?.addEventListener('change',updateMachineryFormVisibility));
+    byId('opsMachineryCopyFrom')?.addEventListener('change',applyMachineryCopy);
     updateMachineryFormVisibility();
     ['opsTransferVehicle','opsTransferSide'].forEach(id=>byId(id)?.addEventListener('change',updateMachineryTransferPreview));
     updateMachineryTransferPreview();
@@ -6163,7 +6387,8 @@
       state.prefillMachinerySide=b.dataset.opsMachinerySide||'';
       render();
     }));
-    document.querySelectorAll('[data-ops-open-task]').forEach(b => b.addEventListener('click', () => { state.openTaskId = String(state.openTaskId)===String(b.dataset.opsOpenTask) ? '' : b.dataset.opsOpenTask; const keepY=window.scrollY; render(); window.scrollTo({top:keepY,left:0,behavior:'auto'}); }));
+    document.querySelectorAll('[data-ops-training-task]').forEach(b => b.addEventListener('click', () => goToTrainingForTask(b.dataset.opsTrainingTask)));
+    document.querySelectorAll('[data-ops-open-task-row]').forEach(b => { const toggle = () => { state.openTaskId = String(state.openTaskId)===String(b.dataset.opsOpenTaskRow) ? '' : b.dataset.opsOpenTaskRow; const keepY=window.scrollY; render(); window.scrollTo({top:keepY,left:0,behavior:'auto'}); }; b.addEventListener('click',toggle); b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); } }); });
     document.querySelectorAll('[data-ops-action]').forEach(b => b.addEventListener('click', () => handleAction(b.dataset.opsAction)));
   }
 
@@ -6536,6 +6761,9 @@
     installModulePortal();
     installShortCertificateNumberPatch();
     installCertificateV405Patch();
+    state.pendingPushOpen=readPushOpenFromUrl();
+    window.chooseMyVehicle=chooseMyVehicle;
+    if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',event=>{ if(event.data?.type!=='spray-wash-open') return; const target=readPushOpenFromUrl(event.data.url); if(!target) return; state.pendingPushOpen=target; applyPushOpen(); });
     initSupabase().catch(err => { state.lastError = err.message; render(); });
     window.SWOperationsV4 = { refresh: loadAll, show: showOperations, state, openQualificationFile, generateQualificationCertificate, handleDashboardShortcut, openNewHeightInspectionV415, openAppAttention, openAttentionItem, contractorTrainingStatus };
     setupLogoHomeClick();

@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const allowedRoles=['Admin','Height equipment manager','Height equipment user','Maintenance manager','Vehicle inspector'];
+const allowedRoles=['Admin','Height equipment manager','Height equipment user','Maintenance manager','Vehicle inspector','Training manager'];
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, x-client-info, apikey, content-type'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'content-type':'application/json'}});
 

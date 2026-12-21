@@ -11,7 +11,7 @@ test('REG-156: a missing required field is flagged in red beside that field, not
     'opsPlannedMaintenanceTarget', 'opsPlannedMaintenanceName', 'opsPlannedMaintenanceFrequency',
     'opsAccountFirst', 'opsAccountLast', 'opsAccountEmail', 'opsAccountTempPassword']) {
     assert.match(ops, new RegExp(`opsFlagField\\('${id}'`), `${id} must be flagged in red when missing`);
-    assert.match(ops, new RegExp(`id="${id}"`), `${id} must exist in the form`);
+    assert.match(ops, new RegExp(`id="${id}"|passwordShowHtml\\('${id}'`), `${id} must exist in the form`);
   }
   assert.doesNotMatch(ops, /alert\('Select a vehicle before submitting\.'\)/);
   assert.doesNotMatch(ops, /alert\('Choose an asset, enter the planned item/);
